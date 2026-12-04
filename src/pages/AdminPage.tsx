@@ -62,6 +62,13 @@ const STATUS_META: Record<
   },
 };
 
+const FUND_LABELS: Record<string, string> = {
+  "ogrenci-bursu": "Öğrenci Bursu Fonu",
+  "kis-dayanisma": "Kış & Sosyal Dayanışma",
+  "senlik-kultur": "Şenlik & Kültür Mirası",
+  "genel-dernek": "Genel Dernek Faaliyetleri",
+};
+
 function toWhatsappDigits(raw: string): string {
   const digits = raw.replace(/\D+/g, "");
   if (digits.startsWith("0") && digits.length === 11) return `9${digits}`;
@@ -477,6 +484,36 @@ export function AdminPage() {
     const a = document.createElement("a");
     a.href = url;
     a.download = `yagmurlu-burs-basvurulari-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const exportPledgesCsv = () => {
+    if (!overview) return;
+    const rows = [
+      ["Takip Kodu", "Tarih", "Durum", "Bağışçı Ad Soyad", "Telefon", "Fon", "Tutar (TL)", "Düzenli"],
+      ...overview.pledges.map((p) => {
+        const st = (p.status || "yeni") === "onaylandi" ? "Ödeme Onaylandı" : "Havale Bekliyor";
+        return [
+          p.referenceCode,
+          p.createdAt.slice(0, 10),
+          st,
+          String(p.payload.donorName || ""),
+          String(p.payload.phone || ""),
+          FUND_LABELS[String(p.payload.fundType || "")] || String(p.payload.fundType || ""),
+          String(p.payload.amount || 0),
+          p.payload.recurring ? "Evet (Aylık)" : "Tek Seferlik",
+        ];
+      }),
+    ];
+    const csv =
+      "\uFEFF" +
+      rows.map((r) => r.map((c) => `"${c.replace(/"/g, '""')}"`).join(";")).join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `yagmurlu-bagis-bildirimleri-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -1669,38 +1706,143 @@ export function AdminPage() {
               </div>
             )}
 
-            <div className="grid gap-6 md:grid-cols-3">
-              <div className="rounded-2xl border border-slate-900/10 bg-white p-5">
-                <h3 className="font-editorial text-lg font-bold text-slate-950">
-                  Bağış Bildirimleri ({overview?.pledges.length || 0})
-                </h3>
-                <div className="mt-3 space-y-2.5 text-xs">
-                  {overview?.pledges.map((p) => (
-                    <div key={p.id} className="rounded-xl bg-[#FAF9F6] p-3">
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <p className="font-semibold text-slate-900">
-                            {String(p.payload.donorName || "")}
-                          </p>
-                          <p className="font-mono font-bold text-[#0369A1]">
-                            {Number(p.payload.amount || 0).toLocaleString("tr-TR")} TL
-                          </p>
-                          <p className="text-slate-600">{String(p.payload.phone || "")}</p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => void handleDeleteSubmission("pledge", p.id)}
-                          aria-label="Bağış kaydını sil"
-                          className="rounded-full p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                  {!overview?.pledges.length && <p className="text-slate-500">Kayıt yok.</p>}
+            {/* BAĞIŞ & HAVALE TAKİP BİLDİRİMLERİ (TAM GENİŞLİK TABLO) */}
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <h2 className="font-editorial text-2xl font-bold text-slate-950">
+                    Bağış &amp; Havale Bildirimleri ({overview?.pledges.length || 0})
+                  </h2>
+                  <p className="text-sm text-slate-600">
+                    Ziraat Bankası ekstresindeki <span className="font-mono font-semibold text-[#0369A1]">YKD-DST-...</span> takip kodlarını buradaki bildirimlerle eşleştirip onaylayabilirsiniz.
+                  </p>
                 </div>
+                <button
+                  type="button"
+                  onClick={exportPledgesCsv}
+                  disabled={!overview?.pledges.length}
+                  className="inline-flex min-h-[42px] items-center gap-2 rounded-full bg-[#0C161F] px-5 text-xs font-semibold text-white hover:bg-[#0284C7] disabled:opacity-50"
+                >
+                  <Download className="h-4 w-4" />
+                  Bağışları Excel / CSV İndir
+                </button>
               </div>
+
+              {!overview?.pledges.length ? (
+                <div className="rounded-2xl border border-slate-900/10 bg-white p-6 text-sm text-slate-500">
+                  Henüz yeni bağış / havale bildirimi yok.
+                </div>
+              ) : (
+                <div className="overflow-x-auto rounded-2xl border border-slate-900/10 bg-white shadow-sm">
+                  <table className="w-full text-left text-sm">
+                    <thead className="border-b border-slate-200 bg-[#FAF9F6] text-xs text-slate-600 uppercase">
+                      <tr>
+                        <th className="px-4 py-3">Takip Kodu</th>
+                        <th className="px-4 py-3">Bağışçı &amp; Telefon</th>
+                        <th className="px-4 py-3">Seçilen Fon</th>
+                        <th className="px-4 py-3">Tutar</th>
+                        <th className="px-4 py-3">Durum</th>
+                        <th className="px-4 py-3">İşlem</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {overview.pledges.map((p) => {
+                        const isApproved = p.status === "onaylandi";
+                        const phoneStr = String(p.payload.phone || "");
+                        const donorName = String(p.payload.donorName || "");
+                        const fundLabel =
+                          FUND_LABELS[String(p.payload.fundType || "")] ||
+                          String(p.payload.fundType || "");
+                        const waDigits = toWhatsappDigits(phoneStr);
+
+                        return (
+                          <tr key={p.id}>
+                            <td className="px-4 py-3">
+                              <span className="inline-block rounded-lg bg-sky-50 px-2.5 py-1 font-mono text-xs font-bold text-[#0369A1]">
+                                {p.referenceCode}
+                              </span>
+                              <p className="mt-1 font-mono text-[11px] text-slate-500">
+                                {formatTurkishDate(p.createdAt)}
+                              </p>
+                            </td>
+                            <td className="px-4 py-3">
+                              <p className="font-semibold text-slate-900">{donorName}</p>
+                              <div className="mt-0.5 flex items-center gap-2">
+                                <span className="font-mono text-xs text-slate-600">{phoneStr}</span>
+                                {waDigits && (
+                                  <a
+                                    href={`https://wa.me/${waDigits}?text=${encodeURIComponent(
+                                      `Merhaba ${donorName}, Yağmurlu Köyleri Derneği olarak ${p.referenceCode} takip kodlu değerli desteğiniz için gönülden teşekkür ederiz.`
+                                    )}`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    title="Teşekkür mesajı gönder"
+                                    className="inline-flex items-center gap-1 rounded-full bg-[#16A34A]/12 px-2 py-0.5 text-[11px] font-semibold text-[#15803D] hover:bg-[#16A34A] hover:text-white"
+                                  >
+                                    <WhatsAppIcon className="h-3 w-3" />
+                                    Yaz
+                                  </a>
+                                )}
+                              </div>
+                            </td>
+                            <td className="px-4 py-3">
+                              <p className="font-medium text-slate-800">{fundLabel}</p>
+                              {Boolean(p.payload.recurring) && (
+                                <span className="mt-0.5 inline-block rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+                                  Aylık Düzenli
+                                </span>
+                              )}
+                            </td>
+                            <td className="px-4 py-3 font-mono font-bold text-slate-950">
+                              {Number(p.payload.amount || 0).toLocaleString("tr-TR")} TL
+                            </td>
+                            <td className="px-4 py-3">
+                              <span
+                                className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                                  isApproved
+                                    ? "border border-emerald-300 bg-emerald-100 text-emerald-900"
+                                    : "border border-amber-300 bg-amber-100 text-amber-900"
+                                }`}
+                              >
+                                {isApproved ? "Ödeme Onaylandı" : "Havale Bekliyor"}
+                              </span>
+                            </td>
+                            <td className="px-4 py-3">
+                              <div className="flex flex-wrap items-center gap-2">
+                                {!isApproved && (
+                                  <button
+                                    type="button"
+                                    disabled={subBusyId === p.id}
+                                    onClick={() =>
+                                      void handleUpdateSubmissionStatus("pledge", p.id, "onaylandi")
+                                    }
+                                    className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-3 py-1 text-xs font-bold text-white hover:bg-emerald-500 disabled:opacity-50"
+                                  >
+                                    <CheckCircle2 className="h-3.5 w-3.5" />
+                                    Ödeme Geldi
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  disabled={subBusyId === p.id}
+                                  onClick={() => void handleDeleteSubmission("pledge", p.id)}
+                                  className="inline-flex items-center gap-1 rounded-full bg-red-50 px-3 py-1 text-xs font-semibold text-red-700 hover:bg-red-600 hover:text-white disabled:opacity-50"
+                                >
+                                  <Trash2 className="h-3 w-3" />
+                                  Sil
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+
+            <div className="grid gap-6 md:grid-cols-2">
 
               <div className="rounded-2xl border border-slate-900/10 bg-white p-5">
                 <h3 className="font-editorial text-lg font-bold text-slate-950">
