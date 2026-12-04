@@ -173,11 +173,11 @@ const server = Bun.serve({
 
     if (pathname === "/api/site-data" && req.method === "GET") {
       const [announcements, sponsors, allSpecialDays, liveStats, siteSettings] = await Promise.all([
-        readCmsAnnouncements(),
-        readCmsSponsors(),
-        readSpecialDays(),
+        readCmsAnnouncements(true),
+        readCmsSponsors(true),
+        readSpecialDays(true),
         getSubmissionStats(),
-        readSiteSettings(),
+        readSiteSettings(true),
       ]);
       return jsonResponse({
         villages: VILLAGES,
@@ -360,7 +360,7 @@ const server = Bun.serve({
     if (pathname === "/api/announcements" && req.method === "GET") {
       const category = url.searchParams.get("category");
       const query = url.searchParams.get("q")?.trim().toLocaleLowerCase("tr-TR") || "";
-      let items = await readCmsAnnouncements();
+      let items = await readCmsAnnouncements(true);
       if (category && category !== "Tümü") {
         items = items.filter((item) => item.category === category);
       }

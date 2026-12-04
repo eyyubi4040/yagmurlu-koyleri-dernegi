@@ -193,8 +193,7 @@ export function AdminPage() {
     const json = await res.json();
     if (res.ok) {
       showToast(json.message);
-      await loadOverview(pin);
-      void refreshSiteData();
+      await Promise.all([loadOverview(pin), refreshSiteData()]);
     }
   };
 
@@ -206,8 +205,7 @@ export function AdminPage() {
     const json = await res.json();
     if (res.ok) {
       showToast(json.message);
-      await loadOverview(pin);
-      void refreshSiteData();
+      await Promise.all([loadOverview(pin), refreshSiteData()]);
     }
   };
 
@@ -219,8 +217,7 @@ export function AdminPage() {
     const json = await res.json();
     if (res.ok) {
       showToast(json.message);
-      await loadOverview(pin);
-      void refreshSiteData();
+      await Promise.all([loadOverview(pin), refreshSiteData()]);
     }
   };
 
@@ -254,8 +251,7 @@ export function AdminPage() {
       setSdImage(null);
       setShowNewSdForm(false);
       showToast(json.message);
-      await loadOverview(pin);
-      void refreshSiteData();
+      await Promise.all([loadOverview(pin), refreshSiteData()]);
     } catch (err: unknown) {
       showToast(err instanceof Error ? err.message : "Hata oluştu.");
     } finally {
@@ -289,8 +285,7 @@ export function AdminPage() {
       setSpTagline("");
       setSpLogo(null);
       showToast(json.message);
-      await loadOverview(pin);
-      void refreshSiteData();
+      await Promise.all([loadOverview(pin), refreshSiteData()]);
     } catch (err: unknown) {
       showToast(err instanceof Error ? err.message : "Hata oluştu.");
     } finally {
@@ -339,8 +334,7 @@ export function AdminPage() {
       setAnnContent("");
       setAnnImage(null);
       showToast(json.message);
-      await loadOverview(pin);
-      void refreshSiteData();
+      await Promise.all([loadOverview(pin), refreshSiteData()]);
     } catch (err: unknown) {
       showToast(err instanceof Error ? err.message : "Hata oluştu.");
     } finally {
@@ -382,8 +376,7 @@ export function AdminPage() {
       const json = await res.json();
       if (!res.ok) throw new Error(json?.message || "Ayarlar kaydedilemedi.");
       showToast(json.message);
-      await loadOverview(pin);
-      void refreshSiteData();
+      await Promise.all([loadOverview(pin), refreshSiteData()]);
     } catch (err: unknown) {
       showToast(err instanceof Error ? err.message : "Hata oluştu.");
     } finally {

@@ -26,11 +26,15 @@ import { SpecialDayCard } from "@/components/SpecialDayCard";
 const CATEGORIES = ["Tümü", "Burs", "Etkinlik", "Duyuru", "Taziye"] as const;
 
 export function HomePage() {
-  const { data } = useSiteData();
+  const { data, refresh } = useSiteData();
   const [activeCategory, setActiveCategory] = useState<(typeof CATEGORIES)[number]>("Tümü");
   const [selectedAnnouncement, setSelectedAnnouncement] = useState<Announcement | null>(null);
   const [previewSpecialDay, setPreviewSpecialDay] = useState<SpecialDayPost | null>(null);
   const specialLightboxRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    void refresh();
+  }, []);
 
   useEffect(() => {
     const dialog = specialLightboxRef.current;
@@ -334,10 +338,14 @@ export function HomePage() {
           </div>
 
           <div className="mt-10 grid gap-6 md:grid-cols-2">
-            {filteredAnnouncements.map((item) => (
+            {filteredAnnouncements.map((item, idx) => (
               <article
                 key={item.id}
-                className="group flex flex-col justify-between overflow-hidden rounded-3xl border border-slate-900/10 bg-white shadow-sm transition-all hover:-translate-y-0.5 hover:border-[#0284C7]/35 hover:shadow-xl"
+                className={`group flex flex-col justify-between overflow-hidden rounded-3xl border bg-white shadow-sm transition-all hover:-translate-y-0.5 hover:border-[#0284C7]/35 hover:shadow-xl ${
+                  idx === 0 && activeCategory === "Tümü"
+                    ? "border-[#0284C7]/30 ring-1 ring-[#0284C7]/15"
+                    : "border-slate-900/10"
+                }`}
               >
                 <div>
                   <div className="relative h-48 w-full overflow-hidden bg-[#0C161F]">
@@ -350,6 +358,11 @@ export function HomePage() {
                       className="h-full w-full object-cover transition-transform duration-700 sm:group-hover:scale-105"
                     />
                     <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0C161F]/70 via-transparent to-transparent" />
+                    {idx === 0 && activeCategory === "Tümü" && (
+                      <span className="absolute top-3.5 left-3.5 rounded-full bg-[#00AEEF] px-3 py-1 font-mono text-[10px] font-bold tracking-wider text-slate-950 uppercase shadow-sm">
+                        EN GÜNCEL
+                      </span>
+                    )}
                     <div className="absolute right-4 bottom-3 left-4 flex flex-wrap items-center justify-between gap-2 text-xs">
                       <span
                         className={`rounded-full px-3 py-1 font-semibold backdrop-blur-md ${
