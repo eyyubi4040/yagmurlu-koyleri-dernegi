@@ -112,7 +112,7 @@ export function Footer() {
               </li>
               <li className="flex items-center gap-2.5">
                 <Phone className="h-4 w-4 shrink-0 text-[#38BDF8]" aria-hidden="true" />
-                <a href="tel:+903862134018" className="text-xs hover:text-white">
+                <a href="tel:+905000000000" className="text-xs hover:text-white">
                   {data.bankInfo.phone}
                 </a>
               </li>

@@ -1,7 +1,7 @@
 import type { Announcement, SiteDataResponse } from "./types";
 
 export async function fetchSiteData(): Promise<SiteDataResponse> {
-  const res = await fetch("/api/site-data");
+  const res = await fetch(`/api/site-data?t=${Date.now()}`, { cache: "no-store" });
   if (!res.ok) {
     throw new Error("Site verileri yüklenemedi.");
   }
@@ -16,7 +16,7 @@ export async function fetchAnnouncements(params?: {
   if (params?.category && params.category !== "Tümü") sp.set("category", params.category);
   if (params?.q) sp.set("q", params.q);
   const qs = sp.toString();
-  const res = await fetch(`/api/announcements${qs ? `?${qs}` : ""}`);
+  const res = await fetch(`/api/announcements${qs ? `?${qs}` : ""}`, { cache: "no-store" });
   if (!res.ok) {
     throw new Error("Duyurular yüklenemedi.");
   }

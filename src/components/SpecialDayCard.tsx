@@ -84,14 +84,13 @@ export function SpecialDayCard({
         meta.cardClass
       } ${horizontal ? "grid md:grid-cols-12" : "flex flex-col"}`}
     >
-      {/* Centered Ambient-Backdrop Portrait / Invitation Frame (NEVER crops faces or invitation text!) */}
+      {/* Centered Ambient-Backdrop Portrait / Invitation Frame (Bulletproof on iOS Safari & Android Chrome) */}
       {post.imageUrl && (
-        <button
-          type="button"
-          onClick={() => onPreviewImage?.(post)}
-          aria-label={`${post.title} görselini tam ekran görüntüle`}
-          className={`group relative flex items-center justify-center overflow-hidden ${meta.frameBg} focus-visible:outline-offset-[-3px] ${
-            horizontal ? "min-h-[320px] md:col-span-5" : "h-[320px] w-full sm:h-[340px]"
+        <div
+          className={`group relative overflow-hidden ${meta.frameBg} ${
+            horizontal
+              ? "h-[300px] w-full md:col-span-5 md:h-auto md:min-h-[340px]"
+              : "h-[300px] w-full sm:h-[340px]"
           }`}
         >
           {/* Soft Blurred Ambient Fill */}
@@ -104,20 +103,26 @@ export function SpecialDayCard({
           />
           <div className="pointer-events-none absolute inset-0 bg-black/25" />
 
-          {/* Crisp Centered Uncropped Photo / Invitation */}
-          <img
-            src={post.imageUrl}
-            alt={post.title}
-            loading="lazy"
-            decoding="async"
-            className="relative z-10 max-h-full max-w-full object-contain p-3 drop-shadow-[0_10px_28px_rgba(0,0,0,0.45)] transition-transform duration-500 group-hover:scale-[1.03]"
-          />
+          {/* Clickable Centered Uncropped Photo / Invitation */}
+          <button
+            type="button"
+            onClick={() => onPreviewImage?.(post)}
+            aria-label={`${post.title} görselini tam ekran görüntüle`}
+            className="relative z-10 block h-full w-full p-3 focus-visible:outline-offset-[-3px]"
+          >
+            <img
+              src={post.imageUrl}
+              alt={post.title}
+              decoding="async"
+              className="mx-auto h-full w-full object-contain drop-shadow-[0_10px_28px_rgba(0,0,0,0.45)] transition-transform duration-500 group-hover:scale-[1.03]"
+            />
 
-          <span className="absolute right-3.5 bottom-3.5 z-20 inline-flex items-center gap-1.5 rounded-full bg-[#0C161F]/85 px-3 py-1.5 text-[11px] font-semibold text-white backdrop-blur-md transition-colors group-hover:bg-[#00AEEF] group-hover:text-slate-950">
-            <Expand className="h-3.5 w-3.5" aria-hidden="true" />
-            {post.category === "dugun" ? "Davetiyeyi Büyüt" : "Görseli Büyüt"}
-          </span>
-        </button>
+            <span className="absolute right-3.5 bottom-3.5 z-20 inline-flex items-center gap-1.5 rounded-full bg-[#0C161F]/85 px-3 py-1.5 text-[11px] font-semibold text-white backdrop-blur-md transition-colors group-hover:bg-[#00AEEF] group-hover:text-slate-950">
+              <Expand className="h-3.5 w-3.5" aria-hidden="true" />
+              {post.category === "dugun" ? "Davetiyeyi Büyüt" : "Görseli Büyüt"}
+            </span>
+          </button>
+        </div>
       )}
 
       <div

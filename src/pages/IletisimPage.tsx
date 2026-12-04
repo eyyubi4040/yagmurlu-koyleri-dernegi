@@ -73,7 +73,7 @@ export function IletisimPage() {
                 </li>
                 <li className="flex items-center gap-3">
                   <Phone className="h-5 w-5 shrink-0 text-[#0284C7]" aria-hidden="true" />
-                  <a href="tel:+903862134018" className="font-mono font-semibold hover:text-[#0369A1]">
+                  <a href="tel:+905000000000" className="font-mono font-semibold hover:text-[#0369A1]">
                     {data.bankInfo.phone}
                   </a>
                 </li>

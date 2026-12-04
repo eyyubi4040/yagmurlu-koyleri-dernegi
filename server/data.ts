@@ -546,6 +546,6 @@ export const BANK_INFO = {
   founded: 2018,
   city: "Kırşehir",
   address: "Ahi Evran Mahallesi, Dernekler Kültür Çarşısı, Merkez / Kırşehir",
-  phone: "+90 (386) 213 40 18",
+  phone: "+90 (500) 000 00 00 (Demo)",
   email: "bilgi@yagmurlukoyleri.org",
 };

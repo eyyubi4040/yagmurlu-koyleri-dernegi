@@ -404,6 +404,19 @@ export async function deleteGcsUploadedImage(imageUrl?: string): Promise<boolean
   return false;
 }
 
+async function fetchPublicGcsJson<T>(remoteObject: string): Promise<T | null> {
+  try {
+    const res = await fetch(
+      `https://storage.googleapis.com/${BUCKET_NAME}/${remoteObject}?t=${Date.now()}`,
+      { cache: "no-store" }
+    );
+    if (!res.ok) return null;
+    return (await res.json()) as T;
+  } catch {
+    return null;
+  }
+}
+
 export async function readSpecialDays(bypassCache = false): Promise<SpecialDayPost[]> {
   if (!bypassCache && specialDaysCache && Date.now() - specialDaysCache.loadedAt < CACHE_TTL_MS) {
     return specialDaysCache.items;
@@ -432,6 +445,15 @@ export async function readSpecialDays(bypassCache = false): Promise<SpecialDayPo
     }
   }
 
+  // Fallback 1: Read directly from public GCS HTTPS URL (so Dokploy shows real GCS posts even before key is configured!)
+  const publicData = await fetchPublicGcsJson<SpecialDayPost[]>(SPECIAL_DAYS_OBJECT);
+  if (Array.isArray(publicData) && publicData.length > 0) {
+    const items = normalizeSpecialDays(publicData);
+    specialDaysCache = { items, loadedAt: Date.now() };
+    return items;
+  }
+
+  // Fallback 2: Local JSON file
   try {
     if (!fs.existsSync(SPECIAL_DAYS_LOCAL)) return SEED_SPECIAL_DAYS;
     const parsed = JSON.parse(fs.readFileSync(SPECIAL_DAYS_LOCAL, "utf-8")) as SpecialDayPost[];
@@ -688,6 +710,12 @@ export async function readCmsSponsors(bypassCache = false): Promise<SponsorItem[
     }
   }
 
+  const publicSponsors = await fetchPublicGcsJson<SponsorItem[]>(CMS_SPONSORS_OBJECT);
+  if (Array.isArray(publicSponsors) && publicSponsors.length > 0) {
+    cmsSponsorsCache = { items: publicSponsors, loadedAt: Date.now() };
+    return publicSponsors;
+  }
+
   try {
     if (!fs.existsSync(CMS_SPONSORS_LOCAL)) return SEED_SPONSORS;
     const parsed = JSON.parse(fs.readFileSync(CMS_SPONSORS_LOCAL, "utf-8")) as SponsorItem[];
@@ -766,6 +794,12 @@ export async function readCmsAnnouncements(bypassCache = false): Promise<Announc
     } catch {
       return cmsAnnouncementsCache?.items ?? SEED_ANNOUNCEMENTS;
     }
+  }
+
+  const publicAnns = await fetchPublicGcsJson<Announcement[]>(CMS_ANNOUNCEMENTS_OBJECT);
+  if (Array.isArray(publicAnns) && publicAnns.length > 0) {
+    cmsAnnouncementsCache = { items: publicAnns, loadedAt: Date.now() };
+    return publicAnns;
   }
 
   try {
