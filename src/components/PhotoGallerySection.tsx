@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { motion } from "framer-motion";
 import { Camera, ChevronLeft, ChevronRight, Expand, MapPin, X } from "lucide-react";
 import { GALLERY_PHOTOS, type GalleryPhoto } from "@/lib/assets";
 
@@ -135,18 +134,14 @@ export function PhotoGallerySection({ compact = false }: PhotoGallerySectionProp
         </div>
       </div>
 
-      {/* Editorial Asymmetric Photo Grid */}
+      {/* Editorial Asymmetric Photo Grid (Zero scroll opacity flash on iOS/Android) */}
       <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {filteredPhotos.map((photo, idx) => {
           const isWide = !compact && idx === 0 && activeCategory === "Tümü";
           return (
-            <motion.figure
+            <figure
               key={photo.id}
-              initial={{ opacity: 0, y: 16 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-60px" }}
-              transition={{ delay: (idx % 3) * 0.06, type: "spring", stiffness: 280, damping: 26 }}
-              className={`group relative overflow-hidden rounded-3xl border border-slate-900/10 bg-white shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-xl ${
+              className={`group relative overflow-hidden rounded-3xl border border-slate-900/10 bg-[#0C161F] shadow-sm transition-shadow duration-300 sm:hover:-translate-y-0.5 hover:shadow-xl ${
                 isWide ? "sm:col-span-2 lg:col-span-2" : ""
               }`}
             >
@@ -157,7 +152,7 @@ export function PhotoGallerySection({ compact = false }: PhotoGallerySectionProp
                 className="block w-full text-left focus-visible:outline-offset-[-3px]"
               >
                 <div
-                  className={`relative overflow-hidden bg-slate-900 ${
+                  className={`relative overflow-hidden bg-[#0C161F] ${
                     isWide ? "aspect-[16/9]" : "aspect-[4/3]"
                   }`}
                 >
@@ -166,17 +161,16 @@ export function PhotoGallerySection({ compact = false }: PhotoGallerySectionProp
                     alt={photo.title}
                     width={960}
                     height={720}
-                    loading="lazy"
                     decoding="async"
-                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    className="h-full w-full object-cover transition-transform duration-500 sm:group-hover:scale-105"
                   />
-                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0C161F]/80 via-transparent to-transparent opacity-80 transition-opacity group-hover:opacity-95" />
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0C161F]/80 via-transparent to-transparent" />
 
-                  <span className="absolute top-3.5 left-3.5 rounded-full bg-[#0C161F]/75 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-md">
+                  <span className="absolute top-3.5 left-3.5 rounded-full bg-[#0C161F]/85 px-3 py-1 text-[11px] font-semibold text-white">
                     {photo.category}
                   </span>
 
-                  <span className="absolute top-3.5 right-3.5 inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-slate-900 opacity-0 shadow-md transition-all group-hover:opacity-100">
+                  <span className="absolute top-3.5 right-3.5 hidden h-9 w-9 items-center justify-center rounded-full bg-white/90 text-slate-900 opacity-0 shadow-md transition-opacity group-hover:opacity-100 sm:inline-flex">
                     <Expand className="h-4 w-4" aria-hidden="true" />
                   </span>
 
@@ -191,7 +185,7 @@ export function PhotoGallerySection({ compact = false }: PhotoGallerySectionProp
                   </figcaption>
                 </div>
               </button>
-            </motion.figure>
+            </figure>
           );
         })}
       </div>

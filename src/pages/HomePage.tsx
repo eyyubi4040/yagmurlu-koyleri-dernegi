@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { motion } from "framer-motion";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -180,13 +179,9 @@ export function HomePage() {
 
           {/* 4 Metric Pillars */}
           <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {data.metrics.map((metric, index) => (
-              <motion.div
+            {data.metrics.map((metric) => (
+              <div
                 key={metric.label}
-                initial={{ opacity: 0, y: 18 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-60px" }}
-                transition={{ delay: index * 0.06, type: "spring", stiffness: 280, damping: 25 }}
                 className="rounded-2xl border border-white/10 bg-white/[0.04] p-6 backdrop-blur-md"
               >
                 <p className="font-mono text-4xl font-bold text-[#38BDF8] tabular-nums">
@@ -197,7 +192,7 @@ export function HomePage() {
                 <p className="mt-2 text-xs leading-relaxed text-slate-400">
                   {metric.description}
                 </p>
-              </motion.div>
+              </div>
             ))}
           </div>
 
@@ -345,15 +340,14 @@ export function HomePage() {
                 className="group flex flex-col justify-between overflow-hidden rounded-3xl border border-slate-900/10 bg-white shadow-sm transition-all hover:-translate-y-0.5 hover:border-[#0284C7]/35 hover:shadow-xl"
               >
                 <div>
-                  <div className="relative h-48 w-full overflow-hidden bg-slate-900">
+                  <div className="relative h-48 w-full overflow-hidden bg-[#0C161F]">
                     <img
                       src={item.imageUrl || ANNOUNCEMENT_PHOTOS[item.id] || ASSETS.heroHavza}
                       alt={item.title}
                       width={800}
                       height={450}
-                      loading="lazy"
                       decoding="async"
-                      className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                      className="h-full w-full object-cover transition-transform duration-700 sm:group-hover:scale-105"
                     />
                     <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0C161F]/70 via-transparent to-transparent" />
                     <div className="absolute right-4 bottom-3 left-4 flex flex-wrap items-center justify-between gap-2 text-xs">

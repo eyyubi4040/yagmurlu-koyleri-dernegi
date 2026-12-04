@@ -29,7 +29,7 @@ const SCENES: HeroScene[] = [
   {
     id: "havza",
     image: ASSETS.heroHavza,
-    eyebrow: "KIRŞEHİR YAĞMURLU HAVZASI • KURULUŞ 2018",
+    eyebrow: "YAĞMURLU HAVZASI • KURULUŞ 2018",
     headlineTop: "Altı Köyün Bereketi,",
     headlineAccent: "Bozkırın Ortak Çatısı.",
     subtitle:
@@ -40,7 +40,7 @@ const SCENES: HeroScene[] = [
   {
     id: "senlik",
     image: ASSETS.gobekkayaSenlik,
-    eyebrow: "1 AĞUSTOS 2027 • KURTBELİ YENİYAPAN ŞENLİĞİ",
+    eyebrow: "1 AĞUSTOS 2027 • YENİYAPAN ŞENLİĞİ",
     headlineTop: "1 Ağustos 2027’de",
     headlineAccent: "Kurtbeli Yeniyapan’dayız.",
     subtitle:
@@ -51,7 +51,7 @@ const SCENES: HeroScene[] = [
   {
     id: "oda",
     image: ASSETS.dernekOdasiSohbet,
-    eyebrow: "KÖY ODASI GELENEĞİ & KÜLTÜR MİRASI",
+    eyebrow: "KÖY ODASI & KÜLTÜR MİRASI",
     headlineTop: "Bozlakla, Kilimle",
     headlineAccent: "Yaşayan Kadim Miras.",
     subtitle:
@@ -62,7 +62,7 @@ const SCENES: HeroScene[] = [
   {
     id: "merkez",
     image: ASSETS.dernekMerkeziDis,
-    eyebrow: "KURUMSAL & ŞEFFAF SİVİL DAYANIŞMA",
+    eyebrow: "KURUMSAL & ŞEFFAF DAYANIŞMA",
     headlineTop: "2018’den Bugüne",
     headlineAccent: "Güçlü Birlik, Şeffaf Hizmet.",
     subtitle:
@@ -105,38 +105,39 @@ export function CinematicHeroStage() {
       aria-label="Yağmurlu Köyleri Derneği Ana Sahne"
       className="relative flex min-h-[calc(100svh-72px)] w-full flex-col justify-between overflow-hidden bg-[#071119] text-white"
     >
-      {/* 1. FULL-BLEED KEN BURNS LIVING BACKGROUND STAGE */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <AnimatePresence mode="sync">
-          <motion.div
-            key={activeScene.id}
-            initial={{ opacity: 0, scale: 1.09 }}
-            animate={{ opacity: 1, scale: 1.0 }}
-            exit={{ opacity: 0 }}
-            transition={{
-              opacity: { duration: 1.0, ease: "easeInOut" },
-              scale: { duration: 7.2, ease: "easeOut" },
-            }}
-            className="absolute inset-0"
-          >
-            <img
-              src={activeScene.image}
-              alt={activeScene.location}
-              width={1600}
-              height={1000}
-              fetchPriority={activeIndex === 0 ? "high" : undefined}
-              decoding="async"
-              className="h-full w-full object-cover object-center"
-            />
-          </motion.div>
-        </AnimatePresence>
+      {/* 1. FULL-BLEED KEN BURNS LIVING BACKGROUND STAGE (ALL LAYERS PREMOUNTED — ZERO FLASH) */}
+      <div className="pointer-events-none absolute inset-0 overflow-hidden bg-[#071119]">
+        {SCENES.map((scene, idx) => {
+          const isCurrent = idx === activeIndex;
+          return (
+            <div
+              key={scene.id}
+              aria-hidden={!isCurrent}
+              className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${
+                isCurrent ? "z-[1] opacity-100" : "z-0 opacity-0"
+              }`}
+            >
+              <img
+                src={scene.image}
+                alt={scene.location}
+                width={1600}
+                height={1000}
+                fetchPriority={idx === 0 ? "high" : undefined}
+                decoding="async"
+                className={`h-full w-full object-cover object-center transition-transform duration-[6500ms] ease-out ${
+                  isCurrent ? "scale-100" : "scale-105"
+                }`}
+              />
+            </div>
+          );
+        })}
 
         {/* Cinematic Multi-Layer Contrast Vignette */}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#071119] via-[#071119]/58 to-[#071119]/42" />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#071119]/82 via-[#071119]/35 to-transparent" />
+        <div className="absolute inset-0 z-[2] bg-gradient-to-t from-[#071119] via-[#071119]/58 to-[#071119]/42" />
+        <div className="absolute inset-0 z-[2] bg-gradient-to-r from-[#071119]/82 via-[#071119]/35 to-transparent" />
 
         {/* Signature Subtle Falling Rain Light Glints ("Yağmurlu" Atmospheric Detail) */}
-        <div className="absolute inset-0 overflow-hidden opacity-35" aria-hidden="true">
+        <div className="absolute inset-0 z-[3] overflow-hidden opacity-35" aria-hidden="true">
           {RAIN_STREAKS.map((drop, i) => (
             <motion.span
               key={i}
@@ -155,25 +156,20 @@ export function CinematicHeroStage() {
         </div>
       </div>
 
-      {/* 2. TOP FLOATING EMBLEM & LIVE LOCATION STAMP */}
-      <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-4 px-4 pt-6 sm:px-6 sm:pt-8">
-        <motion.div
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-          className="inline-flex items-center gap-3 rounded-full border border-white/18 bg-[#0C161F]/60 py-1.5 pr-4 pl-2 backdrop-blur-xl"
-        >
+      {/* 2. TOP FLOATING EMBLEM & LIVE LOCATION STAMP (LOCKED HEIGHT — ZERO WRAP SHIFT) */}
+      <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-3 px-4 pt-6 sm:px-6 sm:pt-8">
+        <div className="inline-flex h-[54px] max-w-full items-center gap-3 rounded-full border border-white/18 bg-[#0C161F]/65 py-1.5 pr-4 pl-2 backdrop-blur-xl">
           <BrandLogo size={40} priority />
-          <div className="leading-tight">
-            <p className="font-mono text-[10px] font-bold tracking-[0.18em] text-[#38BDF8] uppercase">
+          <div className="min-w-0 leading-tight">
+            <p className="truncate font-mono text-[10px] font-bold tracking-[0.14em] text-[#38BDF8] uppercase sm:tracking-[0.18em]">
               {activeScene.eyebrow}
             </p>
-            <p className="inline-flex items-center gap-1 text-xs font-medium text-slate-200">
-              <MapPin className="h-3 w-3 text-amber-300" aria-hidden="true" />
-              {activeScene.location}
+            <p className="flex items-center gap-1 truncate text-xs font-medium text-slate-200">
+              <MapPin className="h-3 w-3 shrink-0 text-amber-300" aria-hidden="true" />
+              <span className="truncate">{activeScene.location}</span>
             </p>
           </div>
-        </motion.div>
+        </div>
 
         <button
           type="button"
@@ -198,28 +194,49 @@ export function CinematicHeroStage() {
       {/* 3. CENTER-BOTTOM MONUMENTAL CINEMA TYPOGRAPHY + INTERACTIVE STORY DOCK */}
       <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 flex-col justify-end px-4 pt-12 pb-8 sm:px-6 sm:pb-10">
         <div className="grid items-end gap-8 lg:grid-cols-12">
-          {/* Dynamic Editorial Display Headline */}
+          {/* Dynamic Editorial Display Headline (CSS Grid Sizer = 0.0px Vertical Jump Across All Slides) */}
           <div className="lg:col-span-8">
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={activeScene.id}
-                initial={{ opacity: 0, y: 22 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -14 }}
-                transition={{ type: "spring", stiffness: 260, damping: 26 }}
-              >
-                <h1 className="font-editorial text-4xl font-bold leading-[1.06] tracking-[-0.03em] text-white drop-shadow-[0_6px_28px_rgba(0,0,0,0.45)] sm:text-6xl lg:text-[68px]">
-                  {activeScene.headlineTop}
-                  <span className="mt-1 block bg-gradient-to-r from-[#7DD3FC] via-[#38BDF8] to-white bg-clip-text text-transparent">
-                    {activeScene.headlineAccent}
-                  </span>
-                </h1>
+            <div className="grid">
+              {/* Invisible sizer reserves exact max height of all 4 scenes at every viewport width */}
+              {SCENES.map((scene) => (
+                <div
+                  key={`sizer-${scene.id}`}
+                  aria-hidden="true"
+                  className="pointer-events-none invisible col-start-1 row-start-1 select-none"
+                >
+                  <p className="font-editorial text-[34px] font-bold leading-[1.08] tracking-[-0.03em] sm:text-6xl lg:text-[68px]">
+                    {scene.headlineTop}
+                    <span className="mt-1 block">{scene.headlineAccent}</span>
+                  </p>
+                  <p className="mt-4 max-w-2xl text-base leading-relaxed sm:mt-5 sm:text-lg">
+                    {scene.subtitle}
+                  </p>
+                </div>
+              ))}
 
-                <p className="mt-5 max-w-2xl text-base leading-relaxed text-slate-200 sm:text-lg">
-                  {activeScene.subtitle}
-                </p>
-              </motion.div>
-            </AnimatePresence>
+              {/* Active scene crossfades smoothly in exact same grid cell — zero layout shift */}
+              <AnimatePresence mode="sync" initial={false}>
+                <motion.div
+                  key={activeScene.id}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.45, ease: "easeOut" }}
+                  className="col-start-1 row-start-1 flex flex-col justify-end"
+                >
+                  <h1 className="font-editorial text-[34px] font-bold leading-[1.08] tracking-[-0.03em] text-white drop-shadow-[0_6px_28px_rgba(0,0,0,0.45)] sm:text-6xl lg:text-[68px]">
+                    {activeScene.headlineTop}
+                    <span className="mt-1 block bg-gradient-to-r from-[#7DD3FC] via-[#38BDF8] to-white bg-clip-text text-transparent">
+                      {activeScene.headlineAccent}
+                    </span>
+                  </h1>
+
+                  <p className="mt-4 max-w-2xl text-base leading-relaxed text-slate-200 sm:mt-5 sm:text-lg">
+                    {activeScene.subtitle}
+                  </p>
+                </motion.div>
+              </AnimatePresence>
+            </div>
 
             {/* Primary Cinema Action Buttons */}
             <div className="mt-7 flex flex-wrap items-center gap-3.5">

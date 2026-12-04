@@ -103,7 +103,6 @@ export function ExpandingPillarsShowcase() {
                   alt={pillar.title}
                   width={960}
                   height={680}
-                  loading="lazy"
                   decoding="async"
                   className={`absolute inset-0 h-full w-full object-cover transition-transform duration-700 ${
                     isActive ? "scale-105" : "scale-100 grayscale-[25%]"
