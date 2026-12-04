@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { ArrowUpRight, Plus, Sparkles } from "lucide-react";
 import { useSiteData } from "@/context/SiteDataContext";
@@ -6,9 +7,83 @@ interface SponsorLogoMarqueeProps {
   compact?: boolean;
 }
 
+const MARQUEE_SPEED_PX_PER_SEC = 52;
+
 export function SponsorLogoMarquee({ compact = false }: SponsorLogoMarqueeProps) {
   const { data } = useSiteData();
   const items = data.sponsors;
+
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const firstGroupRef = useRef<HTMLDivElement>(null);
+  const pausedRef = useRef(false);
+  const resumeTimerRef = useRef<number | null>(null);
+  const posRef = useRef(0);
+
+  useEffect(() => {
+    const scroller = scrollerRef.current;
+    const firstGroup = firstGroupRef.current;
+    if (!scroller || !firstGroup) return;
+
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reducedMotion) return;
+
+    let rafId = 0;
+    let lastTime = performance.now();
+    posRef.current = scroller.scrollLeft;
+
+    const tick = (now: number) => {
+      const dt = Math.min(now - lastTime, 50) / 1000;
+      lastTime = now;
+
+      if (!pausedRef.current) {
+        const loopWidth = firstGroup.offsetWidth;
+        if (loopWidth > 0) {
+          posRef.current += MARQUEE_SPEED_PX_PER_SEC * dt;
+          if (posRef.current >= loopWidth) {
+            posRef.current -= loopWidth;
+          }
+          scroller.scrollLeft = posRef.current;
+        }
+      } else {
+        posRef.current = scroller.scrollLeft;
+      }
+
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      if (resumeTimerRef.current !== null) {
+        window.clearTimeout(resumeTimerRef.current);
+      }
+    };
+  }, [items.length]);
+
+  const pauseNow = () => {
+    if (resumeTimerRef.current !== null) {
+      window.clearTimeout(resumeTimerRef.current);
+      resumeTimerRef.current = null;
+    }
+    pausedRef.current = true;
+  };
+
+  const resumeLater = (delayMs = 0) => {
+    if (resumeTimerRef.current !== null) {
+      window.clearTimeout(resumeTimerRef.current);
+    }
+    if (delayMs <= 0) {
+      if (scrollerRef.current) posRef.current = scrollerRef.current.scrollLeft;
+      pausedRef.current = false;
+      return;
+    }
+    resumeTimerRef.current = window.setTimeout(() => {
+      if (scrollerRef.current) posRef.current = scrollerRef.current.scrollLeft;
+      pausedRef.current = false;
+      resumeTimerRef.current = null;
+    }, delayMs);
+  };
 
   const renderCard = (sponsor: (typeof items)[number], idx: number, isDuplicate: boolean) => {
     const isAvailable = Boolean(sponsor.available);
@@ -24,7 +99,6 @@ export function SponsorLogoMarquee({ compact = false }: SponsorLogoMarqueeProps)
           src={sponsor.logoDark}
           alt={sponsor.name}
           height={44}
-          loading="lazy"
           decoding="async"
           className="h-11 w-auto max-w-[185px] object-contain sm:max-w-[215px]"
         />
@@ -115,18 +189,29 @@ export function SponsorLogoMarquee({ compact = false }: SponsorLogoMarqueeProps)
         </Link>
       </div>
 
-      {/* Smooth Infinite Scrolling Logo Strip (Zero overlays/masks on mobile) */}
-      <div className="sponsor-marquee-wrap relative w-full overflow-hidden py-1">
-        <div className="sponsor-marquee-track">
-          <div className="flex shrink-0 items-center gap-3.5 pr-3.5 sm:gap-4 sm:pr-4">
-            {items.map((sponsor, idx) => renderCard(sponsor, idx, false))}
-          </div>
-          <div
-            className="flex shrink-0 items-center gap-3.5 pr-3.5 sm:gap-4 sm:pr-4"
-            aria-hidden="true"
-          >
-            {items.map((sponsor, idx) => renderCard(sponsor, idx, true))}
-          </div>
+      {/* Native scrollLeft Infinite Strip (Zero GPU transform tile clipping on iOS Safari) */}
+      <div
+        ref={scrollerRef}
+        onMouseEnter={pauseNow}
+        onMouseLeave={() => resumeLater(0)}
+        onFocus={pauseNow}
+        onBlur={() => resumeLater(0)}
+        onTouchStart={pauseNow}
+        onTouchEnd={() => resumeLater(900)}
+        onTouchCancel={() => resumeLater(900)}
+        className="sponsor-marquee-scroller relative flex w-full py-1"
+      >
+        <div
+          ref={firstGroupRef}
+          className="flex shrink-0 items-center gap-3.5 pr-3.5 sm:gap-4 sm:pr-4"
+        >
+          {items.map((sponsor, idx) => renderCard(sponsor, idx, false))}
+        </div>
+        <div
+          className="flex shrink-0 items-center gap-3.5 pr-3.5 sm:gap-4 sm:pr-4"
+          aria-hidden="true"
+        >
+          {items.map((sponsor, idx) => renderCard(sponsor, idx, true))}
         </div>
       </div>
     </section>

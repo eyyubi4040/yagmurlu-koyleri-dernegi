@@ -100,35 +100,16 @@ textarea:user-invalid {
   white-space: nowrap;
 }
 
-/* Smooth Infinite Sponsor Logo Marquee (GPU-safe on iOS Safari & Android Chrome) */
-@keyframes sponsor-marquee {
-  0% {
-    transform: translateX(0%);
-  }
-  100% {
-    transform: translateX(-50%);
-  }
+/* Native Scroll-Driven Sponsor Marquee (Eliminates iOS WebKit oversized GPU tile white clipping) */
+.sponsor-marquee-scroller {
+  overflow-x: auto;
+  scroll-behavior: auto !important;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 
-.sponsor-marquee-track {
-  display: flex;
-  width: max-content;
-  will-change: transform;
-  animation: sponsor-marquee 34s linear infinite;
-}
-
-.sponsor-marquee-wrap:hover .sponsor-marquee-track,
-.sponsor-marquee-wrap:focus-within .sponsor-marquee-track {
-  animation-play-state: paused;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sponsor-marquee-track {
-    animation: none;
-    flex-wrap: wrap;
-    width: 100%;
-    justify-content: center;
-  }
+.sponsor-marquee-scroller::-webkit-scrollbar {
+  display: none;
 }
 
 /* Pro Leaflet Satellite Map Overrides (Isolated stacking context so Navbar stays clickable!) */
