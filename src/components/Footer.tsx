@@ -134,19 +134,38 @@ export function Footer() {
           </div>
         </div>
 
-        {/* Bottom Copyright & Clean Tagline */}
+        {/* Bottom Copyright & Kırşehir Web Design Signature */}
         <div className="mt-8 flex flex-col items-start justify-between gap-4 text-xs text-slate-500 sm:flex-row sm:items-center">
-          <p>
-            © 2018–{new Date().getFullYear()} Yağmurlu Köyleri Yardımlaşma ve Dayanışma Derneği
-            (Kırşehir). Tüm hakları saklıdır.
-          </p>
-          <p className="flex items-center gap-3 font-mono text-[11px] text-slate-400">
-            <span>KIRŞEHİR YAĞMURLU HAVZASI</span>
-            <span className="text-slate-600">•</span>
-            <Link to="/admin" className="text-slate-400 transition-colors hover:text-[#38BDF8]">
+          <div className="flex flex-wrap items-center gap-3">
+            <p>
+              © 2018–{new Date().getFullYear()} Yağmurlu Köyleri Yardımlaşma ve Dayanışma Derneği
+              (Kırşehir). Tüm hakları saklıdır.
+            </p>
+            <span className="hidden text-slate-700 sm:inline">•</span>
+            <Link to="/admin" className="font-mono text-[11px] text-slate-500 transition-colors hover:text-[#38BDF8]">
               Yönetici Girişi
             </Link>
-          </p>
+          </div>
+
+          <a
+            href="https://kirsehirwebdesign.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Tasarım ve Yazılım: Kırşehir Web Design"
+            className="group inline-flex items-center gap-2.5 rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-1.5 transition-all hover:border-violet-400/40 hover:bg-white/[0.08]"
+          >
+            <span className="font-mono text-[10px] font-medium tracking-wider text-slate-400 uppercase group-hover:text-slate-200">
+              Tasarım
+            </span>
+            <img
+              src="https://storage.googleapis.com/eycodex/yagmurlu-koyleri-dernegi/images/sponsors/kwd-logo-light-crisp.png"
+              alt="Kırşehir Web Design"
+              height={24}
+              loading="lazy"
+              decoding="async"
+              className="h-6 w-auto object-contain opacity-95 transition-opacity group-hover:opacity-100"
+            />
+          </a>
         </div>
       </div>
     </footer>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import {
+  ArrowUpRight,
   Award,
   CheckCircle2,
   Image as ImageIcon,
@@ -146,15 +147,28 @@ export function SponsorlarPage() {
                   <p className="mt-3 text-sm leading-relaxed text-slate-600">{sponsor.tagline}</p>
                 </div>
 
-                {sponsor.phone && (
-                  <div className="mt-5 border-t border-slate-900/8 pt-4">
-                    <a
-                      href={`tel:${sponsor.phone.replace(/\s+/g, "")}`}
-                      className="inline-flex min-h-[40px] items-center gap-2 rounded-full bg-[#FAF9F6] px-4 font-mono text-xs font-semibold text-slate-900 ring-1 ring-slate-900/10 hover:bg-[#0C161F] hover:text-white"
-                    >
-                      <Phone className="h-3.5 w-3.5" aria-hidden="true" />
-                      {sponsor.phone}
-                    </a>
+                {(sponsor.website || sponsor.phone) && (
+                  <div className="mt-5 flex flex-wrap gap-2 border-t border-slate-900/8 pt-4">
+                    {sponsor.website && (
+                      <a
+                        href={sponsor.website}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-[#0C161F] px-4 font-mono text-xs font-semibold text-white transition-colors hover:bg-[#0284C7]"
+                      >
+                        Web Sitesini Ziyaret Et
+                        <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </a>
+                    )}
+                    {sponsor.phone && (
+                      <a
+                        href={`tel:${sponsor.phone.replace(/\s+/g, "")}`}
+                        className="inline-flex min-h-[40px] items-center gap-2 rounded-full bg-[#FAF9F6] px-4 font-mono text-xs font-semibold text-slate-900 ring-1 ring-slate-900/10 hover:bg-[#0C161F] hover:text-white"
+                      >
+                        <Phone className="h-3.5 w-3.5" aria-hidden="true" />
+                        {sponsor.phone}
+                      </a>
+                    )}
                   </div>
                 )}
               </article>

@@ -43,58 +43,77 @@ export function SponsorLogoMarquee({ compact = false }: SponsorLogoMarqueeProps)
         <div className="sponsor-marquee-track gap-4 px-2">
           {looped.map((sponsor, idx) => {
             const isAvailable = Boolean(sponsor.available);
+            const cardClass = `group flex min-w-[260px] shrink-0 items-center gap-3.5 rounded-2xl border px-4 py-3 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md sm:min-w-[290px] ${
+              isAvailable
+                ? "border-dashed border-[#0284C7]/45 bg-[#F0F9FF]/70 hover:bg-[#E0F2FE]/80"
+                : "border-slate-900/10 bg-[#FAF9F6]/85 hover:border-[#0284C7]/35 hover:bg-white"
+            }`;
+
+            const innerContent = sponsor.logoDark ? (
+              <div className="flex w-full items-center justify-between gap-3">
+                <img
+                  src={sponsor.logoDark}
+                  alt={sponsor.name}
+                  height={44}
+                  loading="lazy"
+                  decoding="async"
+                  className="h-11 w-auto max-w-[215px] object-contain"
+                />
+                <span className="shrink-0 rounded-full bg-violet-100 px-2.5 py-0.5 font-mono text-[10px] font-bold text-violet-800">
+                  SPONSOR
+                </span>
+              </div>
+            ) : (
+              <>
+                <span
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl font-mono text-xs font-extrabold tracking-tight text-white shadow-sm"
+                  style={{
+                    background: `linear-gradient(135deg, ${sponsor.accentFrom}, ${sponsor.accentTo})`,
+                  }}
+                >
+                  {isAvailable ? (
+                    <Plus className="h-5 w-5" aria-hidden="true" />
+                  ) : (
+                    sponsor.shortMark
+                  )}
+                </span>
+
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-bold text-slate-900 group-hover:text-[#0369A1]">
+                    {sponsor.name}
+                  </p>
+                  <p className="truncate text-[11px] font-medium text-slate-500">
+                    {sponsor.sector} • {sponsor.city}
+                  </p>
+                </div>
+              </>
+            );
+
+            if (sponsor.website) {
+              return (
+                <a
+                  key={`${sponsor.id}-${idx}`}
+                  href={sponsor.website}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-hidden={idx >= items.length ? true : undefined}
+                  tabIndex={idx >= items.length ? -1 : 0}
+                  className={cardClass}
+                >
+                  {innerContent}
+                </a>
+              );
+            }
+
             return (
               <Link
                 key={`${sponsor.id}-${idx}`}
                 to={isAvailable ? "/sponsorlar#basvuru" : "/sponsorlar"}
                 aria-hidden={idx >= items.length ? true : undefined}
                 tabIndex={idx >= items.length ? -1 : 0}
-                className={`group flex min-w-[260px] shrink-0 items-center gap-3.5 rounded-2xl border px-4 py-3 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md sm:min-w-[290px] ${
-                  isAvailable
-                    ? "border-dashed border-[#0284C7]/45 bg-[#F0F9FF]/70 hover:bg-[#E0F2FE]/80"
-                    : "border-slate-900/10 bg-[#FAF9F6]/85 hover:border-[#0284C7]/35 hover:bg-white"
-                }`}
+                className={cardClass}
               >
-                {sponsor.logoDark ? (
-                  <div className="flex w-full items-center justify-between gap-3">
-                    <img
-                      src={sponsor.logoDark}
-                      alt={sponsor.name}
-                      height={44}
-                      loading="lazy"
-                      decoding="async"
-                      className="h-11 w-auto max-w-[215px] object-contain"
-                    />
-                    <span className="shrink-0 rounded-full bg-violet-100 px-2.5 py-0.5 font-mono text-[10px] font-bold text-violet-800">
-                      SPONSOR
-                    </span>
-                  </div>
-                ) : (
-                  <>
-                    {/* Brand Emblem / Logo Plaque */}
-                    <span
-                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl font-mono text-xs font-extrabold tracking-tight text-white shadow-sm"
-                      style={{
-                        background: `linear-gradient(135deg, ${sponsor.accentFrom}, ${sponsor.accentTo})`,
-                      }}
-                    >
-                      {isAvailable ? (
-                        <Plus className="h-5 w-5" aria-hidden="true" />
-                      ) : (
-                        sponsor.shortMark
-                      )}
-                    </span>
-
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-bold text-slate-900 group-hover:text-[#0369A1]">
-                        {sponsor.name}
-                      </p>
-                      <p className="truncate text-[11px] font-medium text-slate-500">
-                        {sponsor.sector} • {sponsor.city}
-                      </p>
-                    </div>
-                  </>
-                )}
+                {innerContent}
               </Link>
             );
           })}

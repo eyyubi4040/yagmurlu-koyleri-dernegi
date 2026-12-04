@@ -105,7 +105,17 @@ export function SponsorShowcaseSection() {
                   <span className="font-mono text-xs text-slate-300">
                     {sponsor.sector} • {sponsor.city}
                   </span>
-                  {sponsor.phone ? (
+                  {sponsor.website ? (
+                    <a
+                      href={sponsor.website}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-white px-4 text-xs font-bold text-slate-950 transition-colors hover:bg-[#38BDF8]"
+                    >
+                      kirsehirwebdesign.com
+                      <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </a>
+                  ) : sponsor.phone ? (
                     <a
                       href={`tel:${sponsor.phone.replace(/\s+/g, "")}`}
                       className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-white px-4 text-xs font-bold text-slate-950 transition-colors hover:bg-amber-200"

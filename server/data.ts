@@ -402,6 +402,7 @@ export const SPONSORS: SponsorItem[] = [
       "https://storage.googleapis.com/eycodex/yagmurlu-koyleri-dernegi/images/sponsors/kwd-logo-dark-crisp.png",
     logoLight:
       "https://storage.googleapis.com/eycodex/yagmurlu-koyleri-dernegi/images/sponsors/kwd-logo-light-crisp.png",
+    website: "https://kirsehirwebdesign.com",
     slotCode: "BAN-01",
   },
   {
