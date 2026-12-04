@@ -73,7 +73,8 @@ export function SpecialDayCard({
       `Köy: ${post.village}\n` +
       `Tarih / Saat: ${formatTurkishDate(post.eventDate)} — ${post.eventTime}\n` +
       `Yer: ${post.location}\n` +
-      `${post.description}` +
+      `${post.description}\n` +
+      `Detaylar: https://yagmurlukoyleri.org/ozel-gunler` +
       (post.imageUrl ? `\nGörsel: ${post.imageUrl}` : "")
   );
 

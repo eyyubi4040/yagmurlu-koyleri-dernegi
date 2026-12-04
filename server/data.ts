@@ -547,5 +547,5 @@ export const BANK_INFO = {
   city: "Kırşehir",
   address: "Ahi Evran Mahallesi, Dernekler Kültür Çarşısı, Merkez / Kırşehir",
   phone: "+90 (386) 213 40 18",
-  email: "bilgi@yagmurlukoyleridernegi.org.tr",
+  email: "bilgi@yagmurlukoyleri.org",
 };
