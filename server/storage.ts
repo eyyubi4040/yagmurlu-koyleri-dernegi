@@ -19,8 +19,10 @@ export interface SubmissionRecord {
   id: string;
   referenceCode: string;
   type: SubmissionType;
-  status: "yeni" | "onaylandi" | "inceleniyor";
+  status: "yeni" | "inceleniyor" | "onaylandi" | "reddedildi";
   createdAt: string;
+  updatedAt?: string;
+  adminNote?: string;
   payload: Record<string, unknown>;
 }
 
@@ -248,6 +250,31 @@ export async function removeSubmissionById(
     if (filtered.length === existing.length) return false;
     await writeCollection(type, filtered);
     return true;
+  });
+}
+
+export async function updateSubmissionStatus(
+  type: SubmissionType,
+  id: string,
+  status: SubmissionRecord["status"],
+  adminNote?: string
+): Promise<SubmissionRecord | null> {
+  return enqueueCollectionWrite(type, async () => {
+    const existing = await readCollection(type, true);
+    let updatedRecord: SubmissionRecord | null = null;
+    const next = existing.map((item) => {
+      if (item.id !== id) return item;
+      updatedRecord = {
+        ...item,
+        status,
+        updatedAt: new Date().toISOString(),
+        ...(adminNote !== undefined ? { adminNote } : {}),
+      };
+      return updatedRecord;
+    });
+    if (!updatedRecord) return null;
+    await writeCollection(type, next);
+    return updatedRecord;
   });
 }
 

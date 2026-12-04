@@ -28,8 +28,11 @@ import {
   readCollection,
   readSiteSettings,
   readSpecialDays,
+  removeSubmissionById,
   saveSiteSettings,
   saveSubmission,
+  type SubmissionType,
+  updateSubmissionStatus,
   uploadCmsMedia,
   uploadSpecialDayImage,
 } from "./storage";
@@ -413,6 +416,55 @@ const server = Bun.serve({
         siteSettings,
         storage: getStorageInfo(),
       });
+    }
+
+    if (pathname.startsWith("/api/admin/submissions/") && (req.method === "PATCH" || req.method === "DELETE")) {
+      const providedPin = req.headers.get("x-admin-pin") || "";
+      if (providedPin !== ADMIN_PIN) {
+        return jsonResponse({ ok: false, message: "Yetkisiz işlem." }, 401);
+      }
+
+      const rest = pathname.slice("/api/admin/submissions/".length);
+      const parts = rest.split("/").filter(Boolean);
+      const validTypes: SubmissionType[] = [
+        "membership",
+        "scholarship",
+        "contact",
+        "pledge",
+        "sponsor",
+      ];
+      const subType = parts[0] as SubmissionType | undefined;
+      const subId = parts[1];
+
+      if (!subType || !subId || !validTypes.includes(subType)) {
+        return jsonResponse({ ok: false, message: "Geçersiz başvuru yolu." }, 400);
+      }
+
+      if (req.method === "DELETE") {
+        const deleted = await removeSubmissionById(subType, subId);
+        if (!deleted) return jsonResponse({ ok: false, message: "Kayıt bulunamadı." }, 404);
+        return jsonResponse({ ok: true, message: "Başvuru kaydı silindi." });
+      }
+
+      try {
+        const body = (await req.json()) as {
+          status?: "yeni" | "inceleniyor" | "onaylandi" | "reddedildi";
+          adminNote?: string;
+        };
+        const allowedStatuses = ["yeni", "inceleniyor", "onaylandi", "reddedildi"] as const;
+        if (!body.status || !allowedStatuses.includes(body.status)) {
+          return jsonResponse({ ok: false, message: "Geçersiz durum bilgisi." }, 400);
+        }
+        const updated = await updateSubmissionStatus(subType, subId, body.status, body.adminNote);
+        if (!updated) return jsonResponse({ ok: false, message: "Kayıt bulunamadı." }, 404);
+        return jsonResponse({
+          ok: true,
+          record: updated,
+          message: "Başvuru durumu güncellendi.",
+        });
+      } catch {
+        return jsonResponse({ ok: false, message: "Durum güncellenemedi." }, 400);
+      }
     }
 
     if (pathname === "/api/admin/settings" && req.method === "POST") {

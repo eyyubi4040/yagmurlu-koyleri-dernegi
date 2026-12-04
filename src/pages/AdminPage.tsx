@@ -5,15 +5,20 @@ import {
   CheckCircle2,
   Clock,
   Download,
+  GraduationCap,
   Loader2,
   Lock,
   LogOut,
+  Mail,
+  MapPin,
   Megaphone,
+  Phone,
   Plus,
   RefreshCw,
   ShieldCheck,
   Trash2,
   Users,
+  XCircle,
 } from "lucide-react";
 import { useSiteData } from "@/context/SiteDataContext";
 import { formatTurkishDate } from "@/lib/api";
@@ -22,12 +27,46 @@ import { BrandLogo } from "@/components/BrandLogo";
 import { SpecialDayCard } from "@/components/SpecialDayCard";
 import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 
+type SubmissionStatus = "yeni" | "inceleniyor" | "onaylandi" | "reddedildi";
+
 interface AdminSubmission {
   id: string;
   referenceCode: string;
-  type: string;
+  type: "membership" | "scholarship" | "contact" | "pledge" | "sponsor";
+  status?: SubmissionStatus;
   createdAt: string;
+  updatedAt?: string;
+  adminNote?: string;
   payload: Record<string, unknown>;
+}
+
+const STATUS_META: Record<
+  SubmissionStatus,
+  { label: string; badgeClass: string }
+> = {
+  yeni: {
+    label: "Yeni Başvuru",
+    badgeClass: "bg-amber-100 text-amber-900 border border-amber-300",
+  },
+  inceleniyor: {
+    label: "İnceleniyor",
+    badgeClass: "bg-sky-100 text-sky-900 border border-sky-300",
+  },
+  onaylandi: {
+    label: "Onaylandı",
+    badgeClass: "bg-emerald-100 text-emerald-900 border border-emerald-300",
+  },
+  reddedildi: {
+    label: "Reddedildi",
+    badgeClass: "bg-red-100 text-red-900 border border-red-200",
+  },
+};
+
+function toWhatsappDigits(raw: string): string {
+  const digits = raw.replace(/\D+/g, "");
+  if (digits.startsWith("0") && digits.length === 11) return `9${digits}`;
+  if (digits.length === 10 && digits.startsWith("5")) return `90${digits}`;
+  return digits;
 }
 
 interface AdminOverview {
@@ -43,7 +82,7 @@ interface AdminOverview {
   storage: { mode: string; bucket: string | null; prefix: string };
 }
 
-type AdminTab = "vefat-dugun" | "sponsorlar" | "duyurular" | "basvurular";
+type AdminTab = "vefat-dugun" | "burslar" | "sponsorlar" | "duyurular" | "basvurular";
 
 const PIN_SESSION_KEY = "ykd_admin_pin";
 
@@ -94,6 +133,10 @@ export function AdminPage() {
   const [waPhoneInput, setWaPhoneInput] = useState("");
   const [waDisplayInput, setWaDisplayInput] = useState("");
   const [waBusy, setWaBusy] = useState(false);
+
+  // Scholarship filter & busy state
+  const [scholarshipFilter, setScholarshipFilter] = useState<"tumu" | SubmissionStatus>("tumu");
+  const [subBusyId, setSubBusyId] = useState<string | null>(null);
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -342,6 +385,103 @@ export function AdminPage() {
     }
   };
 
+  const handleUpdateSubmissionStatus = async (
+    type: AdminSubmission["type"],
+    id: string,
+    status: SubmissionStatus
+  ) => {
+    setSubBusyId(id);
+    try {
+      const res = await fetch(
+        `/api/admin/submissions/${encodeURIComponent(type)}/${encodeURIComponent(id)}`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            "x-admin-pin": pin,
+          },
+          body: JSON.stringify({ status }),
+        }
+      );
+      const json = await res.json();
+      if (!res.ok) throw new Error(json?.message || "Durum güncellenemedi.");
+      showToast(`Başvuru durumu "${STATUS_META[status].label}" olarak güncellendi.`);
+      await loadOverview(pin);
+      void refreshSiteData();
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : "Hata oluştu.");
+    } finally {
+      setSubBusyId(null);
+    }
+  };
+
+  const handleDeleteSubmission = async (type: AdminSubmission["type"], id: string) => {
+    setSubBusyId(id);
+    try {
+      const res = await fetch(
+        `/api/admin/submissions/${encodeURIComponent(type)}/${encodeURIComponent(id)}`,
+        {
+          method: "DELETE",
+          headers: { "x-admin-pin": pin },
+        }
+      );
+      const json = await res.json();
+      if (!res.ok) throw new Error(json?.message || "Kayıt silinemedi.");
+      showToast(json.message || "Kayıt silindi.");
+      await loadOverview(pin);
+      void refreshSiteData();
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : "Hata oluştu.");
+    } finally {
+      setSubBusyId(null);
+    }
+  };
+
+  const exportScholarshipsCsv = () => {
+    if (!overview) return;
+    const rows = [
+      [
+        "Referans",
+        "Tarih",
+        "Durum",
+        "Öğrenci Ad Soyad",
+        "Telefon",
+        "E-posta",
+        "Köy",
+        "Üniversite",
+        "Bölüm",
+        "Sınıf",
+        "Başvuru Metni",
+      ],
+      ...overview.scholarships.map((s) => {
+        const st = (s.status || "yeni") as SubmissionStatus;
+        return [
+          s.referenceCode,
+          s.createdAt.slice(0, 10),
+          STATUS_META[st]?.label || st,
+          String(s.payload.studentName || ""),
+          String(s.payload.phone || ""),
+          String(s.payload.email || ""),
+          String(s.payload.village || ""),
+          String(s.payload.university || ""),
+          String(s.payload.department || ""),
+          String(s.payload.grade || ""),
+          String(s.payload.statement || "").replace(/\r?\n/g, " "),
+        ];
+      }),
+    ];
+    const csv =
+      "\uFEFF" +
+      rows.map((r) => r.map((c) => `"${c.replace(/"/g, '""')}"`).join(";")).join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `yagmurlu-burs-basvurulari-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   const exportMembersCsv = () => {
     if (!overview) return;
     const rows = [
@@ -430,6 +570,14 @@ export function AdminPage() {
 
   const pendingSpecialDays = overview?.specialDays.filter((s) => s.status === "pending") || [];
   const approvedSpecialDays = overview?.specialDays.filter((s) => s.status === "approved") || [];
+  const scholarships = overview?.scholarships || [];
+  const newScholarshipsCount = scholarships.filter((s) => (s.status || "yeni") === "yeni").length;
+  const reviewingScholarshipsCount = scholarships.filter((s) => s.status === "inceleniyor").length;
+  const approvedScholarshipsCount = scholarships.filter((s) => s.status === "onaylandi").length;
+  const filteredScholarships =
+    scholarshipFilter === "tumu"
+      ? scholarships
+      : scholarships.filter((s) => (s.status || "yeni") === scholarshipFilter);
 
   return (
     <div className="min-h-[80vh] pb-20">
@@ -469,7 +617,7 @@ export function AdminPage() {
           </div>
         </div>
 
-        {/* Simple 4-Tab Bar */}
+        {/* Clean 5-Tab Bar */}
         <div className="mx-auto mt-6 max-w-7xl px-4 sm:px-6">
           <div className="flex flex-wrap gap-2" role="tablist">
             {[
@@ -478,27 +626,39 @@ export function AdminPage() {
                 label: "Vefat & Düğün Onay",
                 icon: Clock,
                 badge: pendingSpecialDays.length,
+                highlight: pendingSpecialDays.length > 0,
+              },
+              {
+                id: "burslar" as const,
+                label: "Burs Başvuruları",
+                icon: GraduationCap,
+                badge: scholarships.length,
+                highlight: newScholarshipsCount > 0,
               },
               {
                 id: "sponsorlar" as const,
                 label: "Sponsor Ekle / Yönet",
                 icon: Award,
                 badge: overview?.sponsors.length || 0,
+                highlight: false,
               },
               {
                 id: "duyurular" as const,
                 label: "Duyuru Ekle / Yönet",
                 icon: Megaphone,
                 badge: overview?.announcements.length || 0,
+                highlight: false,
               },
               {
                 id: "basvurular" as const,
-                label: "Üyelik & Başvurular",
+                label: "Üyelik & Ayarlar",
                 icon: Users,
                 badge:
                   (overview?.memberships.length || 0) +
-                  (overview?.scholarships.length || 0) +
+                  (overview?.pledges.length || 0) +
+                  (overview?.sponsorInquiries.length || 0) +
                   (overview?.contacts.length || 0),
+                highlight: false,
               },
             ].map((tab) => {
               const Icon = tab.icon;
@@ -522,7 +682,7 @@ export function AdminPage() {
                     className={`rounded-full px-2 py-0.5 font-mono text-[11px] font-bold ${
                       active
                         ? "bg-slate-950/15 text-slate-950"
-                        : tab.id === "vefat-dugun" && tab.badge > 0
+                        : tab.highlight
                           ? "bg-amber-400 text-slate-950"
                           : "bg-white/15 text-white"
                     }`}
@@ -1128,6 +1288,261 @@ export function AdminPage() {
           </div>
         )}
 
+        {/* TAB 2: ÖĞRENCİ BURS BAŞVURULARI YÖNETİMİ */}
+        {activeTab === "burslar" && (
+          <div className="space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <h2 className="font-editorial text-2xl font-bold text-slate-950">
+                  Öğrenci Burs Başvuruları ({scholarships.length})
+                </h2>
+                <p className="mt-1 text-sm text-slate-600">
+                  Eğitim Komisyonu değerlendirme ekranı. Öğrencilerin tüm bilgilerini inceleyip
+                  durum güncelleyebilir, WhatsApp veya telefonla doğrudan ulaşabilirsiniz.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={exportScholarshipsCsv}
+                disabled={scholarships.length === 0}
+                className="inline-flex min-h-[42px] items-center gap-2 rounded-full bg-[#0C161F] px-5 text-xs font-semibold text-white transition-colors hover:bg-[#0284C7] disabled:opacity-50"
+              >
+                <Download className="h-4 w-4" />
+                Burs Başvurularını Excel / CSV İndir
+              </button>
+            </div>
+
+            {/* Summary KPI Cards */}
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <div className="rounded-2xl border border-slate-900/10 bg-white p-4 shadow-sm">
+                <p className="font-mono text-[11px] font-semibold text-slate-500 uppercase">
+                  Toplam Başvuru
+                </p>
+                <p className="mt-1 font-mono text-2xl font-bold text-slate-950 tabular-nums">
+                  {scholarships.length}
+                </p>
+              </div>
+              <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 shadow-sm">
+                <p className="font-mono text-[11px] font-semibold text-amber-800 uppercase">
+                  Yeni Bekleyen
+                </p>
+                <p className="mt-1 font-mono text-2xl font-bold text-amber-900 tabular-nums">
+                  {newScholarshipsCount}
+                </p>
+              </div>
+              <div className="rounded-2xl border border-sky-200 bg-sky-50/70 p-4 shadow-sm">
+                <p className="font-mono text-[11px] font-semibold text-sky-800 uppercase">
+                  İnceleniyor
+                </p>
+                <p className="mt-1 font-mono text-2xl font-bold text-sky-900 tabular-nums">
+                  {reviewingScholarshipsCount}
+                </p>
+              </div>
+              <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 shadow-sm">
+                <p className="font-mono text-[11px] font-semibold text-emerald-800 uppercase">
+                  Onaylanan
+                </p>
+                <p className="mt-1 font-mono text-2xl font-bold text-emerald-900 tabular-nums">
+                  {approvedScholarshipsCount}
+                </p>
+              </div>
+            </div>
+
+            {/* Status Filters */}
+            <div className="flex flex-wrap gap-2">
+              {(
+                [
+                  { id: "tumu", label: `Tümü (${scholarships.length})` },
+                  { id: "yeni", label: `Yeni (${newScholarshipsCount})` },
+                  { id: "inceleniyor", label: `İnceleniyor (${reviewingScholarshipsCount})` },
+                  { id: "onaylandi", label: `Onaylandı (${approvedScholarshipsCount})` },
+                  {
+                    id: "reddedildi",
+                    label: `Reddedildi (${scholarships.filter((s) => s.status === "reddedildi").length})`,
+                  },
+                ] as const
+              ).map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setScholarshipFilter(f.id)}
+                  className={`min-h-[38px] rounded-full px-4 text-xs font-semibold transition-all ${
+                    scholarshipFilter === f.id
+                      ? "bg-[#0C161F] text-white shadow-sm"
+                      : "border border-slate-900/12 bg-white text-slate-700 hover:bg-slate-100"
+                  }`}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+
+            {filteredScholarships.length === 0 ? (
+              <div className="rounded-3xl border border-slate-900/10 bg-white p-8 text-center text-sm text-slate-500">
+                Bu filtrede burs başvurusu bulunmuyor.
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {filteredScholarships.map((s) => {
+                  const status = (s.status || "yeni") as SubmissionStatus;
+                  const meta = STATUS_META[status] || STATUS_META.yeni;
+                  const studentName = String(s.payload.studentName || "");
+                  const phone = String(s.payload.phone || "");
+                  const email = String(s.payload.email || "");
+                  const village = String(s.payload.village || "");
+                  const university = String(s.payload.university || "");
+                  const department = String(s.payload.department || "");
+                  const grade = String(s.payload.grade || "");
+                  const statement = String(s.payload.statement || "");
+                  const waDigits = toWhatsappDigits(phone);
+                  const waMessage = encodeURIComponent(
+                    `Merhaba ${studentName}, Yağmurlu Köyleri Derneği Eğitim Komisyonu olarak ${s.referenceCode} numaralı burs başvurunuz hakkında iletişime geçiyoruz.`
+                  );
+                  const isBusy = subBusyId === s.id;
+
+                  return (
+                    <article
+                      key={s.id}
+                      className="rounded-3xl border border-slate-900/10 bg-white p-6 shadow-sm"
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-900/8 pb-4">
+                        <div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-mono text-xs font-bold text-[#0369A1]">
+                              {s.referenceCode}
+                            </span>
+                            <span
+                              className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${meta.badgeClass}`}
+                            >
+                              {meta.label}
+                            </span>
+                            <span className="font-mono text-xs text-slate-500">
+                              • {formatTurkishDate(s.createdAt)}
+                            </span>
+                          </div>
+                          <h3 className="font-editorial mt-2 text-xl font-bold text-slate-950">
+                            {studentName}
+                          </h3>
+                          <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-700">
+                            <span className="inline-flex items-center gap-1 font-semibold text-slate-900">
+                              <GraduationCap className="h-4 w-4 text-[#0284C7]" aria-hidden="true" />
+                              {university}
+                            </span>
+                            <span>• {department}</span>
+                            <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
+                              {grade}
+                            </span>
+                            <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#B45309]">
+                              <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+                              {village}
+                            </span>
+                          </p>
+                        </div>
+
+                        {/* Quick Contact Buttons */}
+                        <div className="flex flex-wrap items-center gap-2">
+                          {waDigits && (
+                            <a
+                              href={`https://wa.me/${waDigits}?text=${waMessage}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-[#16A34A] px-3.5 text-xs font-semibold text-white transition-colors hover:bg-[#15803D]"
+                            >
+                              <WhatsAppIcon className="h-4 w-4" />
+                              WhatsApp
+                            </a>
+                          )}
+                          {phone && (
+                            <a
+                              href={`tel:${phone.replace(/\s+/g, "")}`}
+                              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-slate-300 bg-white px-3.5 font-mono text-xs font-semibold text-slate-800 hover:bg-slate-50"
+                            >
+                              <Phone className="h-3.5 w-3.5 text-[#0284C7]" aria-hidden="true" />
+                              {phone}
+                            </a>
+                          )}
+                          {email && (
+                            <a
+                              href={`mailto:${email}`}
+                              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-slate-300 bg-white px-3.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                            >
+                              <Mail className="h-3.5 w-3.5 text-[#0284C7]" aria-hidden="true" />
+                              {email}
+                            </a>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Full Statement */}
+                      <div className="mt-4 rounded-2xl border border-slate-900/8 bg-[#FAF9F6] p-4">
+                        <p className="font-mono text-[10px] font-bold tracking-wider text-slate-500 uppercase">
+                          ÖĞRENCİ TANITIM &amp; BAŞVURU NOTU
+                        </p>
+                        <p className="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-slate-800">
+                          {statement || "Tanıtım metni belirtilmemiş."}
+                        </p>
+                      </div>
+
+                      {/* Status Decision & Delete Bar */}
+                      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            disabled={isBusy || status === "inceleniyor"}
+                            onClick={() =>
+                              void handleUpdateSubmissionStatus("scholarship", s.id, "inceleniyor")
+                            }
+                            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-sky-300 bg-sky-50 px-4 text-xs font-semibold text-sky-900 transition-colors hover:bg-sky-600 hover:text-white disabled:opacity-45"
+                          >
+                            <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                            İnceleniyor
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isBusy || status === "onaylandi"}
+                            onClick={() =>
+                              void handleUpdateSubmissionStatus("scholarship", s.id, "onaylandi")
+                            }
+                            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-emerald-600 px-4 text-xs font-bold text-white transition-colors hover:bg-emerald-500 disabled:opacity-45"
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            Bursu Onayla
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isBusy || status === "reddedildi"}
+                            onClick={() =>
+                              void handleUpdateSubmissionStatus("scholarship", s.id, "reddedildi")
+                            }
+                            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-red-200 bg-red-50 px-4 text-xs font-semibold text-red-700 transition-colors hover:bg-red-600 hover:text-white disabled:opacity-45"
+                          >
+                            <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                            Reddet
+                          </button>
+                        </div>
+
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => void handleDeleteSubmission("scholarship", s.id)}
+                          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold text-slate-500 transition-colors hover:bg-red-50 hover:text-red-700 disabled:opacity-45"
+                        >
+                          {isBusy ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          )}
+                          Kaydı Sil
+                        </button>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
         {/* TAB 4: ÜYELİK, BAŞVURULAR & WHATSAPP HATTI */}
         {activeTab === "basvurular" && (
           <div className="space-y-8">
@@ -1226,6 +1641,7 @@ export function AdminPage() {
                       <th className="px-4 py-3">Telefon</th>
                       <th className="px-4 py-3">Köy</th>
                       <th className="px-4 py-3">Şehir</th>
+                      <th className="px-4 py-3">İşlem</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -1236,6 +1652,17 @@ export function AdminPage() {
                         <td className="px-4 py-3 font-mono text-xs">{String(m.payload.phone || "")}</td>
                         <td className="px-4 py-3">{String(m.payload.village || "")}</td>
                         <td className="px-4 py-3">{String(m.payload.city || "")}</td>
+                        <td className="px-4 py-3">
+                          <button
+                            type="button"
+                            disabled={subBusyId === m.id}
+                            onClick={() => void handleDeleteSubmission("membership", m.id)}
+                            className="inline-flex items-center gap-1 rounded-full bg-red-50 px-3 py-1 text-xs font-semibold text-red-700 hover:bg-red-600 hover:text-white"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                            Sil
+                          </button>
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -1246,18 +1673,33 @@ export function AdminPage() {
             <div className="grid gap-6 md:grid-cols-3">
               <div className="rounded-2xl border border-slate-900/10 bg-white p-5">
                 <h3 className="font-editorial text-lg font-bold text-slate-950">
-                  Burs Başvuruları ({overview?.scholarships.length || 0})
+                  Bağış Bildirimleri ({overview?.pledges.length || 0})
                 </h3>
-                <div className="mt-3 space-y-2 text-xs">
-                  {overview?.scholarships.slice(0, 6).map((s) => (
-                    <div key={s.id} className="rounded-xl bg-[#FAF9F6] p-3">
-                      <p className="font-semibold text-slate-900">{String(s.payload.studentName || "")}</p>
-                      <p className="text-slate-600">
-                        {String(s.payload.university || "")} • {String(s.payload.village || "")}
-                      </p>
+                <div className="mt-3 space-y-2.5 text-xs">
+                  {overview?.pledges.map((p) => (
+                    <div key={p.id} className="rounded-xl bg-[#FAF9F6] p-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <p className="font-semibold text-slate-900">
+                            {String(p.payload.donorName || "")}
+                          </p>
+                          <p className="font-mono font-bold text-[#0369A1]">
+                            {Number(p.payload.amount || 0).toLocaleString("tr-TR")} TL
+                          </p>
+                          <p className="text-slate-600">{String(p.payload.phone || "")}</p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => void handleDeleteSubmission("pledge", p.id)}
+                          aria-label="Bağış kaydını sil"
+                          className="rounded-full p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
                     </div>
                   ))}
-                  {!overview?.scholarships.length && <p className="text-slate-500">Kayıt yok.</p>}
+                  {!overview?.pledges.length && <p className="text-slate-500">Kayıt yok.</p>}
                 </div>
               </div>
 
@@ -1265,13 +1707,30 @@ export function AdminPage() {
                 <h3 className="font-editorial text-lg font-bold text-slate-950">
                   Sponsorluk Talepleri ({overview?.sponsorInquiries.length || 0})
                 </h3>
-                <div className="mt-3 space-y-2 text-xs">
-                  {overview?.sponsorInquiries.slice(0, 6).map((s) => (
+                <div className="mt-3 space-y-2.5 text-xs">
+                  {overview?.sponsorInquiries.map((s) => (
                     <div key={s.id} className="rounded-xl bg-[#FAF9F6] p-3">
-                      <p className="font-semibold text-slate-900">{String(s.payload.companyName || "")}</p>
-                      <p className="text-slate-600">
-                        {String(s.payload.contactName || "")} • {String(s.payload.phone || "")}
-                      </p>
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <p className="font-semibold text-slate-900">
+                            {String(s.payload.companyName || "")}
+                          </p>
+                          <p className="text-slate-600">
+                            {String(s.payload.contactName || "")} • {String(s.payload.phone || "")}
+                          </p>
+                          <p className="text-slate-500">
+                            {String(s.payload.sector || "")} • {String(s.payload.packageId || "")}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => void handleDeleteSubmission("sponsor", s.id)}
+                          aria-label="Sponsorluk talebini sil"
+                          className="rounded-full p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
                     </div>
                   ))}
                   {!overview?.sponsorInquiries.length && <p className="text-slate-500">Kayıt yok.</p>}
@@ -1282,11 +1741,30 @@ export function AdminPage() {
                 <h3 className="font-editorial text-lg font-bold text-slate-950">
                   İletişim Mesajları ({overview?.contacts.length || 0})
                 </h3>
-                <div className="mt-3 space-y-2 text-xs">
-                  {overview?.contacts.slice(0, 6).map((c) => (
+                <div className="mt-3 space-y-2.5 text-xs">
+                  {overview?.contacts.map((c) => (
                     <div key={c.id} className="rounded-xl bg-[#FAF9F6] p-3">
-                      <p className="font-semibold text-slate-900">{String(c.payload.fullName || "")}</p>
-                      <p className="text-slate-600">{String(c.payload.message || "")}</p>
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="font-semibold text-slate-900">
+                            {String(c.payload.fullName || "")}
+                          </p>
+                          <p className="font-mono text-[11px] text-slate-500">
+                            {String(c.payload.phone || "")}
+                          </p>
+                          <p className="mt-1 whitespace-pre-line text-slate-700">
+                            {String(c.payload.message || "")}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => void handleDeleteSubmission("contact", c.id)}
+                          aria-label="İletişim mesajını sil"
+                          className="shrink-0 rounded-full p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
                     </div>
                   ))}
                   {!overview?.contacts.length && <p className="text-slate-500">Kayıt yok.</p>}
