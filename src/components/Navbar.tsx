@@ -57,12 +57,18 @@ export function Navbar() {
 
   const openMenu = () => drawerRef.current?.showModal();
   const closeMenu = () => drawerRef.current?.close();
+  const handleHomeClick = () => {
+    closeMenu();
+    if (pathname === "/") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
 
   return (
     <>
       {/* Sleek Single-Line Sticky Header */}
       <header
-        className={`sticky top-0 z-40 transition-all duration-300 ${
+        className={`sticky top-0 z-[1100] transition-all duration-300 ${
           scrolled
             ? "border-b border-slate-900/10 bg-[#FAF9F6]/92 shadow-[0_8px_32px_rgba(15,23,42,0.08)] backdrop-blur-xl"
             : "border-b border-slate-900/8 bg-[#FAF9F6]/90 backdrop-blur-lg"
@@ -71,6 +77,7 @@ export function Navbar() {
         <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
           <Link
             to="/"
+            onClick={handleHomeClick}
             className="group flex shrink-0 items-center gap-3 focus-visible:rounded-xl"
           >
             <BrandLogo size={48} priority />
@@ -90,6 +97,7 @@ export function Navbar() {
                 key={item.to}
                 to={item.to}
                 end={item.end}
+                onClick={item.to === "/" ? handleHomeClick : undefined}
                 className={({ isActive }) =>
                   `relative shrink-0 whitespace-nowrap rounded-full px-3 py-2 text-[13px] font-medium transition-colors 2xl:px-3.5 2xl:text-sm ${
                     isActive
@@ -134,7 +142,7 @@ export function Navbar() {
         <div className="flex h-full flex-col justify-between p-6">
           <div>
             <div className="flex items-center justify-between border-b border-slate-900/10 pb-5">
-              <div className="flex items-center gap-3">
+              <Link to="/" onClick={handleHomeClick} className="flex items-center gap-3">
                 <BrandLogo size={44} />
                 <div>
                   <h1 id="mobile-nav-title" className="font-editorial text-base font-semibold text-slate-900">
@@ -144,7 +152,7 @@ export function Navbar() {
                     Kırşehir • 2018
                   </p>
                 </div>
-              </div>
+              </Link>
               <button
                 type="button"
                 onClick={closeMenu}
@@ -161,7 +169,7 @@ export function Navbar() {
                   key={item.to}
                   to={item.to}
                   end={item.end}
-                  onClick={closeMenu}
+                  onClick={item.to === "/" ? handleHomeClick : closeMenu}
                   className={({ isActive }) =>
                     `flex min-h-[48px] items-center justify-between rounded-xl px-4 text-base font-medium transition-colors ${
                       isActive

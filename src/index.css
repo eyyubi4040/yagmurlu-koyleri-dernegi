@@ -147,11 +147,12 @@ textarea:user-invalid {
   }
 }
 
-/* Pro Leaflet Satellite Map Overrides */
+/* Pro Leaflet Satellite Map Overrides (Isolated stacking context so Navbar stays clickable!) */
 .leaflet-container {
   font-family: var(--font-sans);
   background: #0a141e;
-  z-index: 10;
+  isolation: isolate;
+  z-index: 1 !important;
 }
 
 .leaflet-control-zoom {

@@ -18,17 +18,21 @@ export function Footer() {
         <div className="grid gap-12 border-b border-white/10 pb-14 lg:grid-cols-12">
           {/* Brand Column */}
           <div className="lg:col-span-5">
-            <div className="flex items-center gap-4">
+            <Link
+              to="/"
+              onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+              className="group flex items-center gap-4"
+            >
               <BrandLogo size={68} />
               <div>
                 <p className="font-mono text-xs tracking-widest text-[#38BDF8] uppercase">
                   KURULUŞ 2018 • KIRŞEHİR
                 </p>
-                <h2 className="font-editorial mt-1 text-2xl font-semibold text-white">
+                <h2 className="font-editorial mt-1 text-2xl font-semibold text-white transition-colors group-hover:text-[#7DD3FC]">
                   Yağmurlu Köyleri Yardımlaşma ve Dayanışma Derneği
                 </h2>
               </div>
-            </div>
+            </Link>
 
             <p className="mt-6 max-w-md text-sm leading-relaxed text-slate-400">
               Kırşehir Yağmurlu Havzası’ndaki altı kardeş köyümüzün tarihî Karacakurt Türkmen
