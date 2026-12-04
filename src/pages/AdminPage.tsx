@@ -121,6 +121,7 @@ export function AdminPage() {
   const [spSector, setSpSector] = useState("");
   const [spCity, setSpCity] = useState("Kırşehir Merkez");
   const [spPhone, setSpPhone] = useState("");
+  const [spWebsite, setSpWebsite] = useState("");
   const [spTier, setSpTier] = useState<"platin" | "altin">("altin");
   const [spTagline, setSpTagline] = useState("");
   const [spLogo, setSpLogo] = useState<File | null>(null);
@@ -275,6 +276,7 @@ export function AdminPage() {
       fd.append("sector", spSector);
       fd.append("city", spCity);
       fd.append("phone", spPhone);
+      if (spWebsite.trim()) fd.append("website", spWebsite.trim());
       fd.append("tier", spTier);
       fd.append("tagline", spTagline);
       if (spLogo) fd.append("logo", spLogo);
@@ -289,6 +291,7 @@ export function AdminPage() {
       setSpName("");
       setSpSector("");
       setSpPhone("");
+      setSpWebsite("");
       setSpTagline("");
       setSpLogo(null);
       showToast(json.message);
@@ -1096,6 +1099,19 @@ export function AdminPage() {
                     />
                   </div>
                   <div>
+                    <label htmlFor="adm-sp-web" className="block text-xs font-semibold text-slate-800">
+                      Web Sitesi (Opsiyonel)
+                    </label>
+                    <input
+                      id="adm-sp-web"
+                      type="url"
+                      value={spWebsite}
+                      onChange={(e) => setSpWebsite(e.target.value)}
+                      placeholder="https://ornekfirma.com"
+                      className="mt-1 min-h-[44px] w-full rounded-xl border border-slate-300 px-3.5 text-sm"
+                    />
+                  </div>
+                  <div>
                     <label htmlFor="adm-sp-logo" className="block text-xs font-semibold text-slate-800">
                       Firma Logosu (PNG / JPG / WEBP — Opsiyonel)
                     </label>
@@ -1106,6 +1122,11 @@ export function AdminPage() {
                       onChange={(e) => setSpLogo(e.target.files?.[0] || null)}
                       className="mt-1 block w-full rounded-xl border border-slate-300 bg-[#FAF9F6] p-2 text-xs"
                     />
+                    <p className="mt-1.5 text-[11px] leading-relaxed text-slate-500">
+                      İdeal oran: Yatay <strong className="font-mono">400×100 px</strong> (şeffaf PNG/WEBP).
+                      Yüklenen tüm logolar kayar şeritte otomatik olarak standart{" "}
+                      <strong className="font-mono">196×44 px</strong> çerçeveye orantılı sığdırılır.
+                    </p>
                   </div>
                   <button
                     type="submit"
@@ -1130,11 +1151,13 @@ export function AdminPage() {
                 >
                   <div className="flex min-w-0 items-center gap-3.5">
                     {sp.logoDark ? (
-                      <img
-                        src={sp.logoDark}
-                        alt={sp.name}
-                        className="h-10 w-24 shrink-0 object-contain"
-                      />
+                      <div className="flex h-11 w-28 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-900/8 bg-[#FAF9F6] px-2">
+                        <img
+                          src={sp.logoDark}
+                          alt={sp.name}
+                          className="h-auto max-h-9 w-auto max-w-full object-contain"
+                        />
+                      </div>
                     ) : (
                       <span
                         className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl font-mono text-xs font-bold text-white"

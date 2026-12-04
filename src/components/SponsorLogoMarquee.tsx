@@ -87,21 +87,24 @@ export function SponsorLogoMarquee({ compact = false }: SponsorLogoMarqueeProps)
 
   const renderCard = (sponsor: (typeof items)[number], idx: number, isDuplicate: boolean) => {
     const isAvailable = Boolean(sponsor.available);
-    const cardClass = `group flex min-w-[240px] shrink-0 items-center gap-3 rounded-2xl border px-3.5 py-3 transition-shadow duration-300 sm:min-w-[290px] sm:gap-3.5 sm:px-4 sm:hover:-translate-y-0.5 hover:shadow-md ${
+    const cardClass = `group flex h-[70px] w-[264px] shrink-0 items-center gap-3 rounded-2xl border px-3.5 transition-shadow duration-300 sm:w-[296px] sm:gap-3.5 sm:px-4 sm:hover:-translate-y-0.5 hover:shadow-md ${
       isAvailable
         ? "border-dashed border-[#0284C7]/45 bg-[#F0F9FF] hover:bg-[#E0F2FE]"
         : "border-slate-900/10 bg-[#FAF9F6] hover:border-[#0284C7]/35 hover:bg-white"
     }`;
 
     const innerContent = sponsor.logoDark ? (
-      <div className="flex w-full items-center justify-between gap-3">
-        <img
-          src={sponsor.logoDark}
-          alt={sponsor.name}
-          height={44}
-          decoding="async"
-          className="h-11 w-auto max-w-[185px] object-contain sm:max-w-[215px]"
-        />
+      <div className="flex w-full items-center justify-between gap-2.5">
+        <div className="flex h-11 w-[172px] shrink-0 items-center justify-center overflow-hidden sm:w-[196px]">
+          <img
+            src={sponsor.logoDark}
+            alt={sponsor.name}
+            width={196}
+            height={44}
+            decoding="async"
+            className="h-auto max-h-11 w-auto max-w-full object-contain"
+          />
+        </div>
         <span className="shrink-0 rounded-full bg-violet-100 px-2.5 py-0.5 font-mono text-[10px] font-bold text-violet-800">
           SPONSOR
         </span>

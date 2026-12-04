@@ -512,6 +512,13 @@ const server = Bun.serve({
         const tier = String(fd.get("tier") || "altin") as "platin" | "altin" | "rehber";
         const tagline = String(fd.get("tagline") || "").trim();
         const phone = String(fd.get("phone") || "").trim();
+        const rawWebsite = String(fd.get("website") || "").trim();
+        const website =
+          rawWebsite && /^https?:\/\//i.test(rawWebsite)
+            ? rawWebsite
+            : rawWebsite
+              ? `https://${rawWebsite}`
+              : undefined;
 
         if (name.length < 2 || sector.length < 2) {
           return jsonResponse({ ok: false, message: "Firma adı ve sektör zorunludur." }, 400);
@@ -551,6 +558,7 @@ const server = Bun.serve({
           accentFrom: "#090D18",
           accentTo: "#1E3A5F",
           phone: phone || undefined,
+          website,
           logoDark: logoUrl,
           logoLight: logoUrl,
         });

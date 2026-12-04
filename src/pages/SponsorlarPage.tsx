@@ -105,14 +105,16 @@ export function SponsorlarPage() {
                 <div>
                   <div className="flex items-center justify-between gap-3">
                     {sponsor.logoDark ? (
-                      <img
-                        src={sponsor.logoDark}
-                        alt={sponsor.name}
-                        height={46}
-                        loading="lazy"
-                        decoding="async"
-                        className="h-11 w-auto max-w-[215px] object-contain"
-                      />
+                      <div className="flex h-11 w-[196px] items-center justify-start overflow-hidden">
+                        <img
+                          src={sponsor.logoDark}
+                          alt={sponsor.name}
+                          width={196}
+                          height={44}
+                          decoding="async"
+                          className="h-auto max-h-11 w-auto max-w-full object-contain object-left"
+                        />
+                      </div>
                     ) : (
                       <span
                         className="flex h-13 w-13 items-center justify-center rounded-2xl font-mono text-sm font-extrabold text-white shadow-sm"

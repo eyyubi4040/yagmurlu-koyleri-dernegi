@@ -68,14 +68,14 @@ export function SponsorShowcaseSection() {
                         <Sparkles className="h-3 w-3" aria-hidden="true" />
                         RESMÎ DİJİTAL SPONSOR
                       </span>
-                      <div className="mt-3">
+                      <div className="mt-3 flex h-14 max-w-[260px] items-center justify-start overflow-hidden sm:h-15 sm:max-w-[290px]">
                         <img
                           src={sponsor.logoLight}
                           alt={sponsor.name}
-                          height={60}
-                          loading="lazy"
+                          width={260}
+                          height={56}
                           decoding="async"
-                          className="h-13 w-auto max-w-[300px] object-contain drop-shadow-[0_2px_12px_rgba(0,0,0,0.45)] sm:h-15"
+                          className="h-auto max-h-full w-auto max-w-full object-contain object-left drop-shadow-[0_2px_12px_rgba(0,0,0,0.45)]"
                         />
                       </div>
                     </div>
@@ -112,7 +112,7 @@ export function SponsorShowcaseSection() {
                       rel="noopener noreferrer"
                       className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-white px-4 text-xs font-bold text-slate-950 transition-colors hover:bg-[#38BDF8]"
                     >
-                      kirsehirwebdesign.com
+                      {sponsor.website.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/.*$/, "")}
                       <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
                     </a>
                   ) : sponsor.phone ? (
