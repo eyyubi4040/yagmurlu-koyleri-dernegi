@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500" width="500" height="500" role="img" aria-label="Yağmurlu Köyleri Yardımlaşma ve Dayanışma Derneği Kırşehir 2018 Logosu">
+  <defs>
+    <!-- Top circular text path (clockwise from lower-left through top to lower-right) -->
+    <path id="topArc" d="M 103,382 A 196,196 0 1,1 397,382" />
+    <!-- Bottom circular text path (counter-clockwise so KIRŞEHİR reads upright left-to-right) -->
+    <path id="bottomArc" d="M 122,406 A 208,208 0 0,0 378,406" />
+
+    <linearGradient id="dropGrad" x1="30%" y1="5%" x2="75%" y2="95%">
+      <stop offset="0%" stop-color="#1ABCF0" />
+      <stop offset="55%" stop-color="#00AEEF" />
+      <stop offset="100%" stop-color="#0296D4" />
+    </linearGradient>
+
+    <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#35BCE2" />
+      <stop offset="50%" stop-color="#19A5D6" />
+      <stop offset="100%" stop-color="#2298C8" />
+    </linearGradient>
+  </defs>
+
+  <!-- Crisp White Circular Badge Background -->
+  <circle cx="250" cy="250" r="244" fill="#FFFFFF" />
+
+  <!-- Outer Double Cerulean Ring -->
+  <circle cx="250" cy="250" r="241" fill="none" stroke="url(#ringGrad)" stroke-width="6.5" />
+  <circle cx="250" cy="250" r="233" fill="none" stroke="#8AD7EE" stroke-width="2" />
+
+  <!-- Inner Double Cerulean Ring -->
+  <circle cx="250" cy="250" r="176" fill="none" stroke="url(#ringGrad)" stroke-width="5.5" />
+  <circle cx="250" cy="250" r="169" fill="none" stroke="#8AD7EE" stroke-width="1.8" />
+
+  <!-- Top Arched Association Name -->
+  <text
+    fill="#1B1F23"
+    font-family="'Plus Jakarta Sans', 'Segoe UI', Arial, sans-serif"
+    font-size="27.5"
+    font-weight="800"
+    letter-spacing="1.2"
+  >
+    <textPath href="#topArc" startOffset="50%" text-anchor="middle">
+      YAĞMURLU KÖYLERİ YARDIMLAŞMA VE DAYANIŞMA DERNEĞİ
+    </textPath>
+  </text>
+
+  <!-- Separator Dots Flanking KIRŞEHİR -->
+  <circle cx="144" cy="422" r="7.5" fill="#1B1F23" />
+  <circle cx="356" cy="422" r="7.5" fill="#1B1F23" />
+
+  <!-- Bottom Arched City Name -->
+  <text
+    fill="#1B1F23"
+    font-family="'Plus Jakarta Sans', 'Segoe UI', Arial, sans-serif"
+    font-size="31"
+    font-weight="800"
+    letter-spacing="3.5"
+  >
+    <textPath href="#bottomArc" startOffset="50%" text-anchor="middle">
+      KIRŞEHİR
+    </textPath>
+  </text>
+
+  <!-- Center Large Sky-Blue Raindrop (gently tilted tip toward upper right) -->
+  <path
+    d="M 270 100
+       C 286 172, 344 226, 344 294
+       C 344 348, 302 387, 248 387
+       C 192 387, 148 346, 148 290
+       C 148 220, 224 176, 270 100 Z"
+    fill="url(#dropGrad)"
+  />
+
+  <!-- Inner White Organic Botanical Branch & Leaves -->
+  <g fill="#FFFFFF">
+    <!-- Graceful Curved Main Stem -->
+    <path
+      d="M 244 388
+         C 249 348, 250 302, 241 258
+         C 234 224, 244 188, 260 158
+         C 262 154, 267 156, 265 161
+         C 251 190, 243 224, 250 257
+         C 259 302, 258 349, 252 388 Z"
+    />
+
+    <!-- Top Delicate Bud Leaf -->
+    <path d="M 263 158 C 254 140, 263 122, 272 117 C 276 130, 274 148, 263 158 Z" />
+
+    <!-- Upper-Left Leaf -->
+    <path d="M 242 222 C 214 214, 198 192, 199 172 C 221 178, 239 197, 242 222 Z" />
+    <!-- Upper-Right Leaf -->
+    <path d="M 249 235 C 268 214, 294 206, 306 218 C 296 239, 273 246, 249 235 Z" />
+
+    <!-- Mid-Left Leaf -->
+    <path d="M 247 284 C 216 278, 192 256, 190 232 C 216 238, 238 258, 247 284 Z" />
+    <!-- Mid-Right Leaf -->
+    <path d="M 253 295 C 275 272, 304 265, 315 278 C 304 302, 278 310, 253 295 Z" />
+
+    <!-- Lower-Left Leaf -->
+    <path d="M 249 346 C 218 340, 196 318, 194 295 C 218 302, 240 321, 249 346 Z" />
+    <!-- Lower-Right Leaf -->
+    <path d="M 253 352 C 274 330, 302 322, 312 336 C 301 358, 277 365, 253 352 Z" />
+  </g>
+
+  <!-- 6 Smaller Surrounding Raindrops (Representing the 6 Yağmurlu Villages) -->
+  <g fill="#08ACEB">
+    <!-- 1. Top-left near tip -->
+    <path d="M 227 98 C 234 112, 240 120, 240 128 C 240 135, 234 140, 227 140 C 220 140, 214 135, 214 128 C 214 120, 220 112, 227 98 Z" />
+    <!-- 2. Mid-left -->
+    <path d="M 122 178 C 131 196, 138 206, 138 216 C 138 225, 131 232, 122 232 C 113 232, 106 225, 106 216 C 106 206, 113 196, 122 178 Z" />
+    <!-- 3. Lower-left -->
+    <path d="M 122 316 C 128 328, 133 335, 133 342 C 133 348, 128 353, 122 353 C 116 353, 111 348, 111 342 C 111 335, 116 328, 122 316 Z" />
+    <!-- 4. Upper-right -->
+    <path d="M 353 130 C 357 144, 360 153, 357 161 C 354 167, 347 170, 340 167 C 334 164, 331 157, 334 150 C 338 142, 346 138, 353 130 Z" />
+    <!-- 5. Mid-right -->
+    <path d="M 378 210 C 383 227, 386 239, 382 248 C 378 256, 368 260, 360 256 C 352 252, 349 242, 353 233 C 358 223, 368 219, 378 210 Z" />
+    <!-- 6. Lower-right -->
+    <path d="M 398 286 C 403 298, 406 306, 404 313 C 401 319, 394 322, 388 319 C 382 316, 380 309, 383 302 C 387 294, 393 291, 398 286 Z" />
+  </g>
+
+  <!-- Foundation Year Inside Inner Ring -->
+  <text
+    x="250"
+    y="409"
+    text-anchor="middle"
+    fill="#1B1F23"
+    font-family="'Plus Jakarta Sans', 'Segoe UI', Arial, sans-serif"
+    font-size="22"
+    font-weight="800"
+    letter-spacing="1"
+  >
+    2018
+  </text>
+</svg>

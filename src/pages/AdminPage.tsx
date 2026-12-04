@@ -1,0 +1,1200 @@
+import { useEffect, useState } from "react";
+import {
+  Award,
+  Bell,
+  CheckCircle2,
+  Clock,
+  Download,
+  Loader2,
+  Lock,
+  LogOut,
+  Megaphone,
+  Plus,
+  RefreshCw,
+  ShieldCheck,
+  Trash2,
+  Users,
+} from "lucide-react";
+import { useSiteData } from "@/context/SiteDataContext";
+import { formatTurkishDate } from "@/lib/api";
+import type { Announcement, SpecialDayPost, SponsorItem } from "@/lib/types";
+import { BrandLogo } from "@/components/BrandLogo";
+import { SpecialDayCard } from "@/components/SpecialDayCard";
+
+interface AdminSubmission {
+  id: string;
+  referenceCode: string;
+  type: string;
+  createdAt: string;
+  payload: Record<string, unknown>;
+}
+
+interface AdminOverview {
+  sponsors: SponsorItem[];
+  announcements: Announcement[];
+  specialDays: SpecialDayPost[];
+  memberships: AdminSubmission[];
+  scholarships: AdminSubmission[];
+  contacts: AdminSubmission[];
+  pledges: AdminSubmission[];
+  sponsorInquiries: AdminSubmission[];
+  storage: { mode: string; bucket: string | null; prefix: string };
+}
+
+type AdminTab = "vefat-dugun" | "sponsorlar" | "duyurular" | "basvurular";
+
+const PIN_SESSION_KEY = "ykd_admin_pin";
+
+export function AdminPage() {
+  const { data: siteData, refresh: refreshSiteData } = useSiteData();
+  const [pin, setPin] = useState(() => sessionStorage.getItem(PIN_SESSION_KEY) || "");
+  const [unlocked, setUnlocked] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [authError, setAuthError] = useState("");
+  const [overview, setOverview] = useState<AdminOverview | null>(null);
+  const [activeTab, setActiveTab] = useState<AdminTab>("vefat-dugun");
+  const [toast, setToast] = useState("");
+
+  // Direct Admin Special Day (Vefat / Düğün) Form
+  const [showNewSdForm, setShowNewSdForm] = useState(false);
+  const [sdCategory, setSdCategory] = useState<"vefat" | "dugun" | "mevlid">("vefat");
+  const [sdTitle, setSdTitle] = useState("");
+  const [sdVillage, setSdVillage] = useState("Yağmurlu Büyükoba");
+  const [sdDate, setSdDate] = useState(new Date().toISOString().slice(0, 10));
+  const [sdTime, setSdTime] = useState("");
+  const [sdLocation, setSdLocation] = useState("");
+  const [sdPhone, setSdPhone] = useState("");
+  const [sdDesc, setSdDesc] = useState("");
+  const [sdImage, setSdImage] = useState<File | null>(null);
+  const [sdBusy, setSdBusy] = useState(false);
+
+  // New Sponsor Form
+  const [spName, setSpName] = useState("");
+  const [spSector, setSpSector] = useState("");
+  const [spCity, setSpCity] = useState("Kırşehir Merkez");
+  const [spPhone, setSpPhone] = useState("");
+  const [spTier, setSpTier] = useState<"platin" | "altin">("altin");
+  const [spTagline, setSpTagline] = useState("");
+  const [spLogo, setSpLogo] = useState<File | null>(null);
+  const [spBusy, setSpBusy] = useState(false);
+
+  // New Announcement Form
+  const [annCategory, setAnnCategory] = useState<"Duyuru" | "Etkinlik" | "Burs" | "Taziye">("Duyuru");
+  const [annTitle, setAnnTitle] = useState("");
+  const [annVillage, setAnnVillage] = useState("Tüm Yağmurlu Köyleri");
+  const [annDate, setAnnDate] = useState(new Date().toISOString().slice(0, 10));
+  const [annExcerpt, setAnnExcerpt] = useState("");
+  const [annContent, setAnnContent] = useState("");
+  const [annImage, setAnnImage] = useState<File | null>(null);
+  const [annBusy, setAnnBusy] = useState(false);
+
+  const showToast = (msg: string) => {
+    setToast(msg);
+    window.setTimeout(() => setToast(""), 4500);
+  };
+
+  const loadOverview = async (pinToUse: string) => {
+    setAuthError("");
+    setLoading(true);
+    try {
+      const res = await fetch("/api/admin/overview", {
+        headers: { "x-admin-pin": pinToUse.trim() },
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        sessionStorage.removeItem(PIN_SESSION_KEY);
+        setUnlocked(false);
+        throw new Error(json?.message || "PIN kodu hatalı.");
+      }
+      sessionStorage.setItem(PIN_SESSION_KEY, pinToUse.trim());
+      setOverview(json as AdminOverview);
+      setUnlocked(true);
+    } catch (err: unknown) {
+      setAuthError(err instanceof Error ? err.message : "Giriş yapılamadı.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    const saved = sessionStorage.getItem(PIN_SESSION_KEY);
+    if (saved) {
+      void loadOverview(saved);
+    }
+  }, []);
+
+  const handleLogout = () => {
+    sessionStorage.removeItem(PIN_SESSION_KEY);
+    setPin("");
+    setUnlocked(false);
+    setOverview(null);
+  };
+
+  const handleApproveSpecialDay = async (post: SpecialDayPost) => {
+    const res = await fetch(`/api/special-days/${encodeURIComponent(post.id)}/approve`, {
+      method: "PATCH",
+      headers: { "x-admin-pin": pin },
+    });
+    const json = await res.json();
+    if (res.ok) {
+      showToast(json.message);
+      await loadOverview(pin);
+      void refreshSiteData();
+    }
+  };
+
+  const handleDeleteSpecialDay = async (post: SpecialDayPost) => {
+    const res = await fetch(`/api/special-days/${encodeURIComponent(post.id)}`, {
+      method: "DELETE",
+      headers: { "x-admin-pin": pin },
+    });
+    const json = await res.json();
+    if (res.ok) {
+      showToast(json.message);
+      await loadOverview(pin);
+      void refreshSiteData();
+    }
+  };
+
+  const handleCleanupCloud = async () => {
+    const res = await fetch("/api/special-days/cleanup", {
+      method: "POST",
+      headers: { "x-admin-pin": pin },
+    });
+    const json = await res.json();
+    if (res.ok) {
+      showToast(json.message);
+      await loadOverview(pin);
+      void refreshSiteData();
+    }
+  };
+
+  const handleAddSpecialDay = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSdBusy(true);
+    try {
+      const fd = new FormData();
+      fd.append("category", sdCategory);
+      fd.append("title", sdTitle);
+      fd.append("village", sdVillage);
+      fd.append("eventDate", sdDate);
+      fd.append("eventTime", sdTime);
+      fd.append("location", sdLocation);
+      fd.append("contactPhone", sdPhone);
+      fd.append("description", sdDesc);
+      if (sdImage) fd.append("image", sdImage);
+
+      const res = await fetch("/api/special-days", {
+        method: "POST",
+        headers: { "x-admin-pin": pin },
+        body: fd,
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json?.message || "İlan eklenemedi.");
+      setSdTitle("");
+      setSdTime("");
+      setSdLocation("");
+      setSdPhone("");
+      setSdDesc("");
+      setSdImage(null);
+      setShowNewSdForm(false);
+      showToast(json.message);
+      await loadOverview(pin);
+      void refreshSiteData();
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : "Hata oluştu.");
+    } finally {
+      setSdBusy(false);
+    }
+  };
+
+  const handleAddSponsor = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSpBusy(true);
+    try {
+      const fd = new FormData();
+      fd.append("name", spName);
+      fd.append("sector", spSector);
+      fd.append("city", spCity);
+      fd.append("phone", spPhone);
+      fd.append("tier", spTier);
+      fd.append("tagline", spTagline);
+      if (spLogo) fd.append("logo", spLogo);
+
+      const res = await fetch("/api/admin/sponsors", {
+        method: "POST",
+        headers: { "x-admin-pin": pin },
+        body: fd,
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json?.message || "Sponsor eklenemedi.");
+      setSpName("");
+      setSpSector("");
+      setSpPhone("");
+      setSpTagline("");
+      setSpLogo(null);
+      showToast(json.message);
+      await loadOverview(pin);
+      void refreshSiteData();
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : "Hata oluştu.");
+    } finally {
+      setSpBusy(false);
+    }
+  };
+
+  const handleDeleteSponsor = async (id: string) => {
+    const res = await fetch(`/api/admin/sponsors/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+      headers: { "x-admin-pin": pin },
+    });
+    const json = await res.json();
+    if (res.ok) {
+      showToast(json.message);
+      await loadOverview(pin);
+      void refreshSiteData();
+    }
+  };
+
+  const handleAddAnnouncement = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAnnBusy(true);
+    try {
+      const fd = new FormData();
+      fd.append("category", annCategory);
+      fd.append("title", annTitle);
+      fd.append("village", annVillage);
+      fd.append("date", annDate);
+      fd.append("excerpt", annExcerpt);
+      fd.append("content", annContent);
+      if (annImage) fd.append("image", annImage);
+
+      const res = await fetch("/api/admin/announcements", {
+        method: "POST",
+        headers: { "x-admin-pin": pin },
+        body: fd,
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json?.message || "Duyuru eklenemedi.");
+      setAnnTitle("");
+      setAnnExcerpt("");
+      setAnnContent("");
+      setAnnImage(null);
+      showToast(json.message);
+      await loadOverview(pin);
+      void refreshSiteData();
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : "Hata oluştu.");
+    } finally {
+      setAnnBusy(false);
+    }
+  };
+
+  const handleDeleteAnnouncement = async (id: string) => {
+    const res = await fetch(`/api/admin/announcements/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+      headers: { "x-admin-pin": pin },
+    });
+    const json = await res.json();
+    if (res.ok) {
+      showToast(json.message);
+      await loadOverview(pin);
+      void refreshSiteData();
+    }
+  };
+
+  const exportMembersCsv = () => {
+    if (!overview) return;
+    const rows = [
+      ["Referans", "Tarih", "Ad Soyad", "Telefon", "Köy", "Şehir", "Rol", "E-posta"],
+      ...overview.memberships.map((m) => [
+        m.referenceCode,
+        m.createdAt.slice(0, 10),
+        String(m.payload.fullName || ""),
+        String(m.payload.phone || ""),
+        String(m.payload.village || ""),
+        String(m.payload.city || ""),
+        String(m.payload.rolePreference || ""),
+        String(m.payload.email || ""),
+      ]),
+    ];
+    const csv = "\uFEFF" + rows.map((r) => r.map((c) => `"${c.replace(/"/g, '""')}"`).join(";")).join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `yagmurlu-uyeler-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  if (!unlocked) {
+    return (
+      <div className="flex min-h-[75vh] items-center justify-center px-4 py-16">
+        <div className="w-full max-w-md rounded-3xl border border-slate-900/10 bg-white p-8 text-center shadow-xl">
+          <div className="flex justify-center">
+            <BrandLogo size={72} />
+          </div>
+          <p className="mt-5 font-mono text-xs font-bold tracking-widest text-[#0369A1] uppercase">
+            DERNEK YÖNETİM PANELİ
+          </p>
+          <h1 className="font-editorial mt-1.5 text-2xl font-bold text-slate-950">
+            Yönetici Girişi
+          </h1>
+          <p className="mt-2 text-sm text-slate-600">
+            Vefat/düğün onayları, sponsor ve duyuru yönetimi için yönetici PIN kodunuzu giriniz.
+          </p>
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void loadOverview(pin);
+            }}
+            className="mt-6 space-y-4"
+          >
+            <div>
+              <label htmlFor="admin-login-pin" className="visually-hidden">
+                Yönetici PIN Kodu
+              </label>
+              <input
+                id="admin-login-pin"
+                type="password"
+                inputMode="numeric"
+                required
+                autoFocus
+                value={pin}
+                onChange={(e) => setPin(e.target.value)}
+                placeholder="Yönetici PIN kodu"
+                className="min-h-[50px] w-full rounded-xl border border-slate-300 bg-[#FAF9F6] px-4 text-center font-mono text-lg tracking-[0.25em] text-slate-950"
+              />
+            </div>
+
+            {authError && (
+              <p role="alert" className="rounded-xl bg-red-50 p-3 text-xs font-semibold text-red-700">
+                {authError}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#0C161F] text-sm font-semibold text-white transition-colors hover:bg-[#0284C7] disabled:opacity-60"
+            >
+              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lock className="h-4 w-4" />}
+              Panele Giriş Yap
+            </button>
+          </form>
+        </div>
+      </div>
+    );
+  }
+
+  const pendingSpecialDays = overview?.specialDays.filter((s) => s.status === "pending") || [];
+  const approvedSpecialDays = overview?.specialDays.filter((s) => s.status === "approved") || [];
+
+  return (
+    <div className="min-h-[80vh] pb-20">
+      {/* Clean Top Admin Bar */}
+      <section className="border-b border-slate-900/10 bg-[#0C161F] py-8 text-white">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 sm:px-6">
+          <div className="flex items-center gap-3.5">
+            <BrandLogo size={50} />
+            <div>
+              <p className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold text-[#38BDF8] uppercase">
+                <ShieldCheck className="h-3.5 w-3.5" />
+                GOOGLE CLOUD STORAGE BAĞLI • {overview?.storage.bucket || "YEREL"}
+              </p>
+              <h1 className="font-editorial text-2xl font-bold text-white">
+                Yağmurlu Köyleri Yönetim Paneli
+              </h1>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => void loadOverview(pin)}
+              className="inline-flex h-10 items-center gap-1.5 rounded-full border border-white/18 bg-white/10 px-4 text-xs font-semibold text-white hover:bg-white/20"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+              Yenile
+            </button>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="inline-flex h-10 items-center gap-1.5 rounded-full bg-white px-4 text-xs font-bold text-slate-950 hover:bg-slate-200"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              Çıkış
+            </button>
+          </div>
+        </div>
+
+        {/* Simple 4-Tab Bar */}
+        <div className="mx-auto mt-6 max-w-7xl px-4 sm:px-6">
+          <div className="flex flex-wrap gap-2" role="tablist">
+            {[
+              {
+                id: "vefat-dugun" as const,
+                label: "Vefat & Düğün Onay",
+                icon: Clock,
+                badge: pendingSpecialDays.length,
+              },
+              {
+                id: "sponsorlar" as const,
+                label: "Sponsor Ekle / Yönet",
+                icon: Award,
+                badge: overview?.sponsors.length || 0,
+              },
+              {
+                id: "duyurular" as const,
+                label: "Duyuru Ekle / Yönet",
+                icon: Megaphone,
+                badge: overview?.announcements.length || 0,
+              },
+              {
+                id: "basvurular" as const,
+                label: "Üyelik & Başvurular",
+                icon: Users,
+                badge:
+                  (overview?.memberships.length || 0) +
+                  (overview?.scholarships.length || 0) +
+                  (overview?.contacts.length || 0),
+              },
+            ].map((tab) => {
+              const Icon = tab.icon;
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 text-xs font-semibold transition-all sm:text-sm ${
+                    active
+                      ? "bg-[#00AEEF] text-slate-950 shadow-md"
+                      : "border border-white/15 bg-white/8 text-slate-200 hover:bg-white/15"
+                  }`}
+                >
+                  <Icon className="h-4 w-4" aria-hidden="true" />
+                  {tab.label}
+                  <span
+                    className={`rounded-full px-2 py-0.5 font-mono text-[11px] font-bold ${
+                      active
+                        ? "bg-slate-950/15 text-slate-950"
+                        : tab.id === "vefat-dugun" && tab.badge > 0
+                          ? "bg-amber-400 text-slate-950"
+                          : "bg-white/15 text-white"
+                    }`}
+                  >
+                    {tab.badge}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* Toast Notification */}
+      {toast && (
+        <div className="mx-auto mt-6 max-w-7xl px-4 sm:px-6">
+          <div
+            role="status"
+            aria-live="polite"
+            className="flex items-center gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-semibold text-emerald-900"
+          >
+            <CheckCircle2 className="h-5 w-5 text-emerald-600" />
+            {toast}
+          </div>
+        </div>
+      )}
+
+      <div className="mx-auto mt-8 max-w-7xl px-4 sm:px-6">
+        {/* TAB 1: VEFAT & DÜĞÜN ONAY */}
+        {activeTab === "vefat-dugun" && (
+          <div className="space-y-8">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <h2 className="font-editorial text-2xl font-bold text-slate-950">
+                  Vefat &amp; Düğün İlanları Yönetimi
+                </h2>
+                <p className="text-sm text-slate-600">
+                  Yönetici olarak doğrudan onaylı ilan ekleyebilir veya bekleyenleri onaylayabilirsiniz.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setShowNewSdForm((v) => !v)}
+                  className="inline-flex min-h-[42px] items-center gap-2 rounded-full bg-[#0284C7] px-5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-[#0369A1]"
+                >
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  {showNewSdForm ? "Formu Kapat" : "Yeni Vefat / Düğün İlanı Ekle"}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCleanupCloud}
+                  className="inline-flex min-h-[42px] items-center gap-2 rounded-full border border-emerald-300 bg-emerald-50 px-5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100"
+                >
+                  Süresi Dolanları Buluttan Temizle
+                </button>
+              </div>
+            </div>
+
+            {showNewSdForm && (
+              <div className="rounded-3xl border border-[#0284C7]/25 bg-white p-6 shadow-md sm:p-7">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-900/8 pb-4">
+                  <div>
+                    <h3 className="font-editorial text-xl font-bold text-slate-950">
+                      Yönetici Olarak Doğrudan İlan Yayınla
+                    </h3>
+                    <p className="text-xs text-slate-500">
+                      Onay beklemeden doğrudan Ana Sayfa ve Vefat &amp; Düğün panosunda yayınlanır.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {[
+                      { id: "vefat" as const, label: "Vefat / Cenaze" },
+                      { id: "dugun" as const, label: "Düğün / Nişan" },
+                      { id: "mevlid" as const, label: "Sünnet / Mevlid" },
+                    ].map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setSdCategory(opt.id)}
+                        className={`min-h-[36px] rounded-full px-3.5 text-xs font-semibold transition-all ${
+                          sdCategory === opt.id
+                            ? opt.id === "vefat"
+                              ? "bg-[#0E151D] text-white"
+                              : opt.id === "dugun"
+                                ? "bg-[#B45309] text-white"
+                                : "bg-teal-700 text-white"
+                            : "border border-slate-900/12 bg-[#FAF9F6] text-slate-700"
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <form onSubmit={handleAddSpecialDay} className="mt-5 grid gap-4 md:grid-cols-2">
+                  <div>
+                    <label htmlFor="adm-sd-title" className="block text-xs font-semibold text-slate-800">
+                      {sdCategory === "vefat" ? "Merhum / Merhume Adı *" : "Başlık / Aile Adı *"}
+                    </label>
+                    <input
+                      id="adm-sd-title"
+                      type="text"
+                      required
+                      minLength={4}
+                      value={sdTitle}
+                      onChange={(e) => setSdTitle(e.target.value)}
+                      placeholder={
+                        sdCategory === "vefat"
+                          ? "Örn. Merhum Mehmet Kaya"
+                          : "Örn. Fatma & Ali Düğün Davetiyesi"
+                      }
+                      className="mt-1 min-h-[44px] w-full rounded-xl border border-slate-300 px-3.5 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="adm-sd-village" className="block text-xs font-semibold text-slate-800">
+                      Köyümüz *
+                    </label>
+                    <select
+                      id="adm-sd-village"
+                      value={sdVillage}
+                      onChange={(e) => setSdVillage(e.target.value)}
+                      className="mt-1 min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm"
+                    >
+                      {siteData.villages.map((v) => (
+                        <option key={v.id} value={v.name}>
+                          {v.name} ({v.district})
+                        </option>
+                      ))}
+                      <option value="Tüm Yağmurlu Köyleri">Tüm Yağmurlu Köyleri</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label htmlFor="adm-sd-date" className="block text-xs font-semibold text-slate-800">
+                      Tarih *
+                    </label>
+                    <input
+                      id="adm-sd-date"
+                      type="date"
+                      required
+                      value={sdDate}
+                      onChange={(e) => setSdDate(e.target.value)}
+                      className="mt-1 min-h-[44px] w-full rounded-xl border border-slate-300 px-3.5 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="adm-sd-time" className="block text-xs font-semibold text-slate-800">
+                      {sdCategory === "vefat" ? "Namaz Vakti / Saat *" : "Saat *"}
+                    </label>
+                    <input
+                      id="adm-sd-time"
+                      type="text"
+                      required
+                      value={sdTime}
+                      onChange={(e) => setSdTime(e.target.value)}
+                      placeholder={sdCategory === "vefat" ? "Öğle Namazı" : "19:00"}
+                      className="mt-1 min-h-[44px] w-full rounded-xl border border-slate-300 px-3.5 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="adm-sd-loc" className="block text-xs font-semibold text-slate-800">
+                      {sdCategory === "vefat" ? "Cami & Mezarlık / Taziye Yeri *" : "Salon / Adres *"}
+                    </label>
+                    <input
+                      id="adm-sd-loc"
+                      type="text"
+                      required
+                      value={sdLocation}
+                      onChange={(e) => setSdLocation(e.target.value)}
+                      placeholder="Örn. Ali Çam Camii — Yağmurlu Büyükoba"
+                      className="mt-1 min-h-[44px] w-full rounded-xl border border-slate-300 px-3.5 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="adm-sd-phone" className="block text-xs font-semibold text-slate-800">
+                      Yakın / İletişim Telefonu (Opsiyonel)
+                    </label>
+                    <input
+                      id="adm-sd-phone"
+                      type="tel"
+                      value={sdPhone}
+                      onChange={(e) => setSdPhone(e.target.value)}
+                      placeholder="05XX XXX XX XX"
+                      className="mt-1 min-h-[44px] w-full rounded-xl border border-slate-300 px-3.5 text-sm"
+                    />
+                  </div>
+                  <div className="md:col-span-2">
+                    <label htmlFor="adm-sd-desc" className="block text-xs font-semibold text-slate-800">
+                      Açıklama / Taziye veya Davet Metni *
+                    </label>
+                    <textarea
+                      id="adm-sd-desc"
+                      rows={3}
+                      required
+                      minLength={10}
+                      value={sdDesc}
+                      onChange={(e) => setSdDesc(e.target.value)}
+                      placeholder="Detaylı bilgi..."
+                      className="mt-1 w-full rounded-xl border border-slate-300 p-3 text-sm"
+                    />
+                  </div>
+                  <div className="md:col-span-2">
+                    <label htmlFor="adm-sd-img" className="block text-xs font-semibold text-slate-800">
+                      Fotoğraf veya Davetiye Görseli (JPG / PNG / WEBP — Opsiyonel)
+                    </label>
+                    <input
+                      id="adm-sd-img"
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      onChange={(e) => setSdImage(e.target.files?.[0] || null)}
+                      className="mt-1 block w-full rounded-xl border border-slate-300 bg-[#FAF9F6] p-2.5 text-xs"
+                    />
+                  </div>
+                  <div className="flex justify-end gap-2.5 md:col-span-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowNewSdForm(false)}
+                      className="inline-flex h-11 items-center rounded-full border border-slate-900/14 px-5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                    >
+                      Vazgeç
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={sdBusy}
+                      className="inline-flex h-11 items-center gap-2 rounded-full bg-[#0C161F] px-6 text-xs font-semibold text-white hover:bg-[#0284C7] disabled:opacity-60"
+                    >
+                      {sdBusy && <Loader2 className="h-4 w-4 animate-spin" />}
+                      İlanı Doğrudan Yayınla
+                    </button>
+                  </div>
+                </form>
+              </div>
+            )}
+
+            <div>
+              <h3 className="font-editorial text-xl font-bold text-slate-950">
+                Onay Bekleyenler ({pendingSpecialDays.length})
+              </h3>
+            </div>
+
+            {pendingSpecialDays.length === 0 ? (
+              <div className="rounded-3xl border border-slate-900/10 bg-white p-8 text-center text-sm text-slate-600">
+                Şu an onay bekleyen yeni paylaşım bulunmuyor.
+              </div>
+            ) : (
+              <div className="grid gap-6 md:grid-cols-2">
+                {pendingSpecialDays.map((post) => (
+                  <SpecialDayCard
+                    key={post.id}
+                    post={post}
+                    onApprove={handleApproveSpecialDay}
+                    onDelete={handleDeleteSpecialDay}
+                    showDelete
+                  />
+                ))}
+              </div>
+            )}
+
+            <div className="border-t border-slate-900/10 pt-8">
+              <h3 className="font-editorial text-xl font-bold text-slate-950">
+                Yayındaki İlanlar ({approvedSpecialDays.length})
+              </h3>
+              <div className="mt-5 grid gap-6 md:grid-cols-2">
+                {approvedSpecialDays.map((post) => (
+                  <SpecialDayCard
+                    key={post.id}
+                    post={post}
+                    onDelete={handleDeleteSpecialDay}
+                    showDelete
+                  />
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* TAB 2: SPONSOR EKLE / YÖNET */}
+        {activeTab === "sponsorlar" && (
+          <div className="grid gap-8 lg:grid-cols-12">
+            <div className="lg:col-span-5">
+              <div className="rounded-3xl border border-slate-900/10 bg-white p-6 shadow-sm">
+                <h2 className="font-editorial flex items-center gap-2 text-xl font-bold text-slate-950">
+                  <Plus className="h-5 w-5 text-[#0284C7]" />
+                  Yeni Sponsor Ekle
+                </h2>
+                <p className="mt-1 text-xs text-slate-500">
+                  Eklediğiniz firma anında kayar logo şeridinde ve sponsor vitrininde görünür.
+                </p>
+
+                <form onSubmit={handleAddSponsor} className="mt-5 space-y-4">
+                  <div>
+                    <label htmlFor="adm-sp-name" className="block text-xs font-semibold text-slate-800">
+                      Firma Adı *
+                    </label>
+                    <input
+                      id="adm-sp-name"
+                      type="text"
+                      required
+                      value={spName}
+                      onChange={(e) => setSpName(e.target.value)}
+                      placeholder="Örn. Bozkır İnşaat"
+                      className="mt-1 min-h-[44px] w-full rounded-xl border border-slate-300 px-3.5 text-sm"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label htmlFor="adm-sp-sector" className="block text-xs font-semibold text-slate-800">
+                        Sektör *
+                      </label>
+                      <input
+                        id="adm-sp-sector"
+                        type="text"
+                        required
+                        value={spSector}
+                        onChange={(e) => setSpSector(e.target.value)}
+                        placeholder="İnşaat / Gıda..."
+                        className="mt-1 min-h-[44px] w-full rounded-xl border border-slate-300 px-3.5 text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="adm-sp-city" className="block text-xs font-semibold text-slate-800">
+                        Şehir
+                      </label>
+                      <input
+                        id="adm-sp-city"
+                        type="text"
+                        value={spCity}
+                        onChange={(e) => setSpCity(e.target.value)}
+                        className="mt-1 min-h-[44px] w-full rounded-xl border border-slate-300 px-3.5 text-sm"
+                      />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label htmlFor="adm-sp-phone" className="block text-xs font-semibold text-slate-800">
+                        Telefon (Opsiyonel)
+                      </label>
+                      <input
+                        id="adm-sp-phone"
+                        type="tel"
+                        value={spPhone}
+                        onChange={(e) => setSpPhone(e.target.value)}
+                        placeholder="05XX XXX XX XX"
+                        className="mt-1 min-h-[44px] w-full rounded-xl border border-slate-300 px-3.5 text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="adm-sp-tier" className="block text-xs font-semibold text-slate-800">
+                        Görünüm Alanı
+                      </label>
+                      <select
+                        id="adm-sp-tier"
+                        value={spTier}
+                        onChange={(e) => setSpTier(e.target.value as "platin" | "altin")}
+                        className="mt-1 min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm"
+                      >
+                        <option value="altin">Kayar Şerit + Vitrin</option>
+                        <option value="platin">Ana Sponsor (Büyük Banner)</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div>
+                    <label htmlFor="adm-sp-tag" className="block text-xs font-semibold text-slate-800">
+                      Kısa Slogan / Açıklama
+                    </label>
+                    <input
+                      id="adm-sp-tag"
+                      type="text"
+                      value={spTagline}
+                      onChange={(e) => setSpTagline(e.target.value)}
+                      placeholder="Derneğimizin değerli destekçisi..."
+                      className="mt-1 min-h-[44px] w-full rounded-xl border border-slate-300 px-3.5 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="adm-sp-logo" className="block text-xs font-semibold text-slate-800">
+                      Firma Logosu (PNG / JPG / WEBP — Opsiyonel)
+                    </label>
+                    <input
+                      id="adm-sp-logo"
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      onChange={(e) => setSpLogo(e.target.files?.[0] || null)}
+                      className="mt-1 block w-full rounded-xl border border-slate-300 bg-[#FAF9F6] p-2 text-xs"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={spBusy}
+                    className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#0284C7] text-sm font-semibold text-white hover:bg-[#0369A1] disabled:opacity-60"
+                  >
+                    {spBusy && <Loader2 className="h-4 w-4 animate-spin" />}
+                    Sponsoru Ekle &amp; Yayınla
+                  </button>
+                </form>
+              </div>
+            </div>
+
+            <div className="space-y-3 lg:col-span-7">
+              <h2 className="font-editorial text-xl font-bold text-slate-950">
+                Yayındaki Sponsorlar ({overview?.sponsors.length || 0})
+              </h2>
+              {overview?.sponsors.map((sp) => (
+                <div
+                  key={sp.id}
+                  className="flex items-center justify-between gap-4 rounded-2xl border border-slate-900/10 bg-white p-4 shadow-sm"
+                >
+                  <div className="flex min-w-0 items-center gap-3.5">
+                    {sp.logoDark ? (
+                      <img
+                        src={sp.logoDark}
+                        alt={sp.name}
+                        className="h-10 w-24 shrink-0 object-contain"
+                      />
+                    ) : (
+                      <span
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl font-mono text-xs font-bold text-white"
+                        style={{ background: sp.accentTo }}
+                      >
+                        {sp.shortMark}
+                      </span>
+                    )}
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-bold text-slate-950">{sp.name}</p>
+                      <p className="truncate text-xs text-slate-500">
+                        {sp.sector} • {sp.tier === "platin" ? "Ana Sponsor" : "Destekçi"}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void handleDeleteSponsor(sp.id)}
+                    className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full bg-red-50 px-3.5 text-xs font-semibold text-red-700 hover:bg-red-600 hover:text-white"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    Sil
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* TAB 3: DUYURU EKLE / YÖNET */}
+        {activeTab === "duyurular" && (
+          <div className="grid gap-8 lg:grid-cols-12">
+            <div className="lg:col-span-5">
+              <div className="rounded-3xl border border-slate-900/10 bg-white p-6 shadow-sm">
+                <h2 className="font-editorial flex items-center gap-2 text-xl font-bold text-slate-950">
+                  <Bell className="h-5 w-5 text-[#0284C7]" />
+                  Yeni Duyuru Yayınla
+                </h2>
+                <form onSubmit={handleAddAnnouncement} className="mt-5 space-y-4">
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label htmlFor="adm-ann-cat" className="block text-xs font-semibold text-slate-800">
+                        Kategori
+                      </label>
+                      <select
+                        id="adm-ann-cat"
+                        value={annCategory}
+                        onChange={(e) => setAnnCategory(e.target.value as typeof annCategory)}
+                        className="mt-1 min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm"
+                      >
+                        <option value="Duyuru">Duyuru</option>
+                        <option value="Etkinlik">Etkinlik</option>
+                        <option value="Burs">Burs</option>
+                        <option value="Taziye">Taziye</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label htmlFor="adm-ann-date" className="block text-xs font-semibold text-slate-800">
+                        Tarih
+                      </label>
+                      <input
+                        id="adm-ann-date"
+                        type="date"
+                        value={annDate}
+                        onChange={(e) => setAnnDate(e.target.value)}
+                        className="mt-1 min-h-[44px] w-full rounded-xl border border-slate-300 px-3 text-sm"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label htmlFor="adm-ann-village" className="block text-xs font-semibold text-slate-800">
+                      İlgili Köy / Bölge
+                    </label>
+                    <select
+                      id="adm-ann-village"
+                      value={annVillage}
+                      onChange={(e) => setAnnVillage(e.target.value)}
+                      className="mt-1 min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm"
+                    >
+                      <option value="Tüm Yağmurlu Köyleri">Tüm Yağmurlu Köyleri</option>
+                      {siteData.villages.map((v) => (
+                        <option key={v.id} value={v.name}>
+                          {v.name}
+                        </option>
+                      ))}
+                      <option value="Kırşehir Merkez">Kırşehir Merkez</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label htmlFor="adm-ann-title" className="block text-xs font-semibold text-slate-800">
+                      Duyuru Başlığı *
+                    </label>
+                    <input
+                      id="adm-ann-title"
+                      type="text"
+                      required
+                      minLength={4}
+                      value={annTitle}
+                      onChange={(e) => setAnnTitle(e.target.value)}
+                      placeholder="Örn. 1 Ağustos 2027 Şenlik Hazırlık Toplantısı"
+                      className="mt-1 min-h-[44px] w-full rounded-xl border border-slate-300 px-3.5 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="adm-ann-exc" className="block text-xs font-semibold text-slate-800">
+                      Kısa Özet *
+                    </label>
+                    <textarea
+                      id="adm-ann-exc"
+                      rows={2}
+                      required
+                      minLength={10}
+                      value={annExcerpt}
+                      onChange={(e) => setAnnExcerpt(e.target.value)}
+                      placeholder="Kart üzerinde görünecek 1-2 cümlelik özet..."
+                      className="mt-1 w-full rounded-xl border border-slate-300 p-3 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="adm-ann-body" className="block text-xs font-semibold text-slate-800">
+                      Detaylı Metin (İsteğe Bağlı)
+                    </label>
+                    <textarea
+                      id="adm-ann-body"
+                      rows={4}
+                      value={annContent}
+                      onChange={(e) => setAnnContent(e.target.value)}
+                      placeholder="Duyurunun tam metni..."
+                      className="mt-1 w-full rounded-xl border border-slate-300 p-3 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="adm-ann-img" className="block text-xs font-semibold text-slate-800">
+                      Kapak Fotoğrafı (Opsiyonel)
+                    </label>
+                    <input
+                      id="adm-ann-img"
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      onChange={(e) => setAnnImage(e.target.files?.[0] || null)}
+                      className="mt-1 block w-full rounded-xl border border-slate-300 bg-[#FAF9F6] p-2 text-xs"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={annBusy}
+                    className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#0C161F] text-sm font-semibold text-white hover:bg-[#0284C7] disabled:opacity-60"
+                  >
+                    {annBusy && <Loader2 className="h-4 w-4 animate-spin" />}
+                    Duyuruyu Yayınla
+                  </button>
+                </form>
+              </div>
+            </div>
+
+            <div className="space-y-3 lg:col-span-7">
+              <h2 className="font-editorial text-xl font-bold text-slate-950">
+                Yayındaki Duyurular ({overview?.announcements.length || 0})
+              </h2>
+              {overview?.announcements.map((ann) => (
+                <div
+                  key={ann.id}
+                  className="flex items-start justify-between gap-4 rounded-2xl border border-slate-900/10 bg-white p-4 shadow-sm"
+                >
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                      <span className="rounded-full bg-[#0284C7]/12 px-2.5 py-0.5 font-semibold text-[#0369A1]">
+                        {ann.category}
+                      </span>
+                      <span className="font-mono text-slate-500">{formatTurkishDate(ann.date)}</span>
+                      <span className="text-slate-500">• {ann.village}</span>
+                    </div>
+                    <p className="mt-1.5 text-sm font-bold text-slate-950">{ann.title}</p>
+                    <p className="mt-1 line-clamp-2 text-xs text-slate-600">{ann.excerpt}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void handleDeleteAnnouncement(ann.id)}
+                    className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full bg-red-50 px-3.5 text-xs font-semibold text-red-700 hover:bg-red-600 hover:text-white"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    Sil
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* TAB 4: ÜYELİK & BAŞVURULAR */}
+        {activeTab === "basvurular" && (
+          <div className="space-y-8">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <h2 className="font-editorial text-2xl font-bold text-slate-950">
+                  Üyelik Başvuruları ({overview?.memberships.length || 0})
+                </h2>
+                <p className="text-sm text-slate-600">
+                  Google Cloud Storage üzerinde kalıcı olarak tutulan çevrimiçi üyelik kayıtları.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={exportMembersCsv}
+                className="inline-flex min-h-[42px] items-center gap-2 rounded-full bg-[#0C161F] px-5 text-xs font-semibold text-white hover:bg-[#0284C7]"
+              >
+                <Download className="h-4 w-4" />
+                Üyeleri Excel / CSV İndir
+              </button>
+            </div>
+
+            {overview?.memberships.length === 0 ? (
+              <div className="rounded-2xl border border-slate-900/10 bg-white p-6 text-sm text-slate-500">
+                Henüz yeni çevrimiçi üyelik başvurusu yok.
+              </div>
+            ) : (
+              <div className="overflow-x-auto rounded-2xl border border-slate-900/10 bg-white shadow-sm">
+                <table className="w-full text-left text-sm">
+                  <thead className="border-b border-slate-200 bg-[#FAF9F6] text-xs text-slate-600 uppercase">
+                    <tr>
+                      <th className="px-4 py-3">Referans</th>
+                      <th className="px-4 py-3">Ad Soyad</th>
+                      <th className="px-4 py-3">Telefon</th>
+                      <th className="px-4 py-3">Köy</th>
+                      <th className="px-4 py-3">Şehir</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {overview?.memberships.map((m) => (
+                      <tr key={m.id}>
+                        <td className="px-4 py-3 font-mono text-xs text-[#0369A1]">{m.referenceCode}</td>
+                        <td className="px-4 py-3 font-semibold text-slate-900">{String(m.payload.fullName || "")}</td>
+                        <td className="px-4 py-3 font-mono text-xs">{String(m.payload.phone || "")}</td>
+                        <td className="px-4 py-3">{String(m.payload.village || "")}</td>
+                        <td className="px-4 py-3">{String(m.payload.city || "")}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            <div className="grid gap-6 md:grid-cols-3">
+              <div className="rounded-2xl border border-slate-900/10 bg-white p-5">
+                <h3 className="font-editorial text-lg font-bold text-slate-950">
+                  Burs Başvuruları ({overview?.scholarships.length || 0})
+                </h3>
+                <div className="mt-3 space-y-2 text-xs">
+                  {overview?.scholarships.slice(0, 6).map((s) => (
+                    <div key={s.id} className="rounded-xl bg-[#FAF9F6] p-3">
+                      <p className="font-semibold text-slate-900">{String(s.payload.studentName || "")}</p>
+                      <p className="text-slate-600">
+                        {String(s.payload.university || "")} • {String(s.payload.village || "")}
+                      </p>
+                    </div>
+                  ))}
+                  {!overview?.scholarships.length && <p className="text-slate-500">Kayıt yok.</p>}
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-slate-900/10 bg-white p-5">
+                <h3 className="font-editorial text-lg font-bold text-slate-950">
+                  Sponsorluk Talepleri ({overview?.sponsorInquiries.length || 0})
+                </h3>
+                <div className="mt-3 space-y-2 text-xs">
+                  {overview?.sponsorInquiries.slice(0, 6).map((s) => (
+                    <div key={s.id} className="rounded-xl bg-[#FAF9F6] p-3">
+                      <p className="font-semibold text-slate-900">{String(s.payload.companyName || "")}</p>
+                      <p className="text-slate-600">
+                        {String(s.payload.contactName || "")} • {String(s.payload.phone || "")}
+                      </p>
+                    </div>
+                  ))}
+                  {!overview?.sponsorInquiries.length && <p className="text-slate-500">Kayıt yok.</p>}
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-slate-900/10 bg-white p-5">
+                <h3 className="font-editorial text-lg font-bold text-slate-950">
+                  İletişim Mesajları ({overview?.contacts.length || 0})
+                </h3>
+                <div className="mt-3 space-y-2 text-xs">
+                  {overview?.contacts.slice(0, 6).map((c) => (
+                    <div key={c.id} className="rounded-xl bg-[#FAF9F6] p-3">
+                      <p className="font-semibold text-slate-900">{String(c.payload.fullName || "")}</p>
+                      <p className="text-slate-600">{String(c.payload.message || "")}</p>
+                    </div>
+                  ))}
+                  {!overview?.contacts.length && <p className="text-slate-500">Kayıt yok.</p>}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

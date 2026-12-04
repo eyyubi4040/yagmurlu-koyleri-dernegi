@@ -1,0 +1,145 @@
+import { Link } from "react-router-dom";
+import { ArrowUpRight, Mail, MapPin, Phone, ShieldCheck } from "lucide-react";
+import { BrandLogo } from "./BrandLogo";
+import { useSiteData } from "@/context/SiteDataContext";
+
+export function Footer() {
+  const { data } = useSiteData();
+
+  return (
+    <footer className="relative overflow-hidden bg-[#0C161F] text-slate-300">
+      <div className="bg-topography-dark pointer-events-none absolute inset-0 opacity-60" />
+      <div
+        className="pointer-events-none absolute -top-24 right-1/4 h-72 w-72 rounded-full bg-[#00AEEF]/12 blur-3xl"
+        aria-hidden="true"
+      />
+
+      <div className="relative mx-auto max-w-7xl px-4 pt-16 pb-12 sm:px-6 lg:pt-20">
+        <div className="grid gap-12 border-b border-white/10 pb-14 lg:grid-cols-12">
+          {/* Brand Column */}
+          <div className="lg:col-span-5">
+            <div className="flex items-center gap-4">
+              <BrandLogo size={68} />
+              <div>
+                <p className="font-mono text-xs tracking-widest text-[#38BDF8] uppercase">
+                  KURULUŞ 2018 • KIRŞEHİR
+                </p>
+                <h2 className="font-editorial mt-1 text-2xl font-semibold text-white">
+                  Yağmurlu Köyleri Yardımlaşma ve Dayanışma Derneği
+                </h2>
+              </div>
+            </div>
+
+            <p className="mt-6 max-w-md text-sm leading-relaxed text-slate-400">
+              Kırşehir Yağmurlu Havzası’ndaki altı kardeş köyümüzün tarihî Karacakurt Türkmen
+              mirasını, imece kültürünü ve eğitim dayanışmasını gelecek nesillere taşıyan
+              şeffaf sivil toplum çatı kuruluşu.
+            </p>
+
+            <div className="mt-6 inline-flex items-center gap-2 rounded-full border border-emerald-400/20 bg-emerald-500/10 px-3.5 py-1.5 text-xs font-medium text-emerald-300">
+              <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+              Resmî Dernekler Mevzuatına Tabi • Şeffaf Bütçe &amp; Denetim
+            </div>
+          </div>
+
+          {/* 6 Villages Directory */}
+          <div className="lg:col-span-3">
+            <h3 className="font-mono text-xs font-semibold tracking-widest text-slate-400 uppercase">
+              6 Kardeş Köyümüz
+            </h3>
+            <ul className="mt-5 space-y-2.5 text-sm">
+              {data.villages.map((village) => (
+                <li key={village.id}>
+                  <Link
+                    to={`/koylerimiz?koy=${village.id}`}
+                    className="group inline-flex items-center gap-2 text-slate-300 transition-colors hover:text-[#38BDF8]"
+                  >
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#00AEEF]/70 transition-transform group-hover:scale-125" />
+                    {village.name}
+                    <span className="font-mono text-[11px] text-slate-500">
+                      ({village.district})
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* Quick Navigation */}
+          <div className="lg:col-span-2">
+            <h3 className="font-mono text-xs font-semibold tracking-widest text-slate-400 uppercase">
+              Platform
+            </h3>
+            <ul className="mt-5 space-y-2.5 text-sm">
+              {[
+                { to: "/kurumsal", label: "Kurumsal & Tüzük" },
+                { to: "/faaliyetler", label: "Şenlik & Kültür" },
+                { to: "/ozel-gunler", label: "Vefat & Düğün Panosu" },
+                { to: "/dayanisma", label: "Öğrenci Bursu" },
+                { to: "/sponsorlar", label: "Reklam & Sponsorluk" },
+                { to: "/duyurular", label: "Duyuru & Haberler" },
+                { to: "/uyelik", label: "Çevrimiçi Üyelik" },
+                { to: "/iletisim", label: "İletişim & SSS" },
+              ].map((link) => (
+                <li key={link.to}>
+                  <Link
+                    to={link.to}
+                    className="inline-flex items-center gap-1 text-slate-300 transition-colors hover:text-white"
+                  >
+                    {link.label}
+                    <ArrowUpRight className="h-3.5 w-3.5 opacity-40" aria-hidden="true" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* Contact Column */}
+          <div className="lg:col-span-2">
+            <h3 className="font-mono text-xs font-semibold tracking-widest text-slate-400 uppercase">
+              İletişim
+            </h3>
+            <ul className="mt-5 space-y-3.5 text-sm text-slate-300">
+              <li className="flex items-start gap-2.5">
+                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#38BDF8]" aria-hidden="true" />
+                <span className="text-xs leading-relaxed text-slate-400">
+                  {data.bankInfo.address}
+                </span>
+              </li>
+              <li className="flex items-center gap-2.5">
+                <Phone className="h-4 w-4 shrink-0 text-[#38BDF8]" aria-hidden="true" />
+                <a href="tel:+903862134018" className="text-xs hover:text-white">
+                  {data.bankInfo.phone}
+                </a>
+              </li>
+              <li className="flex items-center gap-2.5">
+                <Mail className="h-4 w-4 shrink-0 text-[#38BDF8]" aria-hidden="true" />
+                <a
+                  href={`mailto:${data.bankInfo.email}`}
+                  className="break-all text-xs hover:text-white"
+                >
+                  {data.bankInfo.email}
+                </a>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        {/* Bottom Copyright & Clean Tagline */}
+        <div className="mt-8 flex flex-col items-start justify-between gap-4 text-xs text-slate-500 sm:flex-row sm:items-center">
+          <p>
+            © 2018–{new Date().getFullYear()} Yağmurlu Köyleri Yardımlaşma ve Dayanışma Derneği
+            (Kırşehir). Tüm hakları saklıdır.
+          </p>
+          <p className="flex items-center gap-3 font-mono text-[11px] text-slate-400">
+            <span>KIRŞEHİR YAĞMURLU HAVZASI</span>
+            <span className="text-slate-600">•</span>
+            <Link to="/admin" className="text-slate-400 transition-colors hover:text-[#38BDF8]">
+              Yönetici Girişi
+            </Link>
+          </p>
+        </div>
+      </div>
+    </footer>
+  );
+}
