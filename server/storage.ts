@@ -460,10 +460,7 @@ export async function readSpecialDays(bypassCache = false): Promise<SpecialDayPo
       }
       const [buffer] = await file.download();
       const parsed = JSON.parse(buffer.toString("utf-8")) as SpecialDayPost[];
-      const items =
-        Array.isArray(parsed) && parsed.length > 0
-          ? normalizeSpecialDays(parsed)
-          : SEED_SPECIAL_DAYS;
+      const items = Array.isArray(parsed) ? normalizeSpecialDays(parsed) : SEED_SPECIAL_DAYS;
       specialDaysCache = { items, loadedAt: Date.now() };
       return items;
     } catch (err) {
@@ -472,27 +469,27 @@ export async function readSpecialDays(bypassCache = false): Promise<SpecialDayPo
     }
   }
 
-  // Fallback 1: Read directly from public GCS HTTPS URL (so Dokploy shows real GCS posts even before key is configured!)
+  // Fallback 1: If this server has already saved local edits/deletes, honor them first!
+  try {
+    if (fs.existsSync(SPECIAL_DAYS_LOCAL)) {
+      const parsed = JSON.parse(fs.readFileSync(SPECIAL_DAYS_LOCAL, "utf-8")) as SpecialDayPost[];
+      if (Array.isArray(parsed)) {
+        const items = normalizeSpecialDays(parsed);
+        specialDaysCache = { items, loadedAt: Date.now() };
+        return items;
+      }
+    }
+  } catch {}
+
+  // Fallback 2: Read directly from public GCS HTTPS URL (fresh deploy before GCP key is set)
   const publicData = await fetchPublicGcsJson<SpecialDayPost[]>(SPECIAL_DAYS_OBJECT);
-  if (Array.isArray(publicData) && publicData.length > 0) {
+  if (Array.isArray(publicData)) {
     const items = normalizeSpecialDays(publicData);
     specialDaysCache = { items, loadedAt: Date.now() };
     return items;
   }
 
-  // Fallback 2: Local JSON file
-  try {
-    if (!fs.existsSync(SPECIAL_DAYS_LOCAL)) return SEED_SPECIAL_DAYS;
-    const parsed = JSON.parse(fs.readFileSync(SPECIAL_DAYS_LOCAL, "utf-8")) as SpecialDayPost[];
-    const items =
-      Array.isArray(parsed) && parsed.length > 0
-        ? normalizeSpecialDays(parsed)
-        : SEED_SPECIAL_DAYS;
-    specialDaysCache = { items, loadedAt: Date.now() };
-    return items;
-  } catch {
-    return SEED_SPECIAL_DAYS;
-  }
+  return SEED_SPECIAL_DAYS;
 }
 
 async function writeSpecialDays(items: SpecialDayPost[]): Promise<void> {
@@ -729,7 +726,7 @@ export async function readCmsSponsors(bypassCache = false): Promise<SponsorItem[
       }
       const [buf] = await file.download();
       const parsed = JSON.parse(buf.toString("utf-8")) as SponsorItem[];
-      const items = Array.isArray(parsed) && parsed.length > 0 ? parsed : SEED_SPONSORS;
+      const items = Array.isArray(parsed) ? parsed : SEED_SPONSORS;
       cmsSponsorsCache = { items, loadedAt: Date.now() };
       return items;
     } catch {
@@ -737,19 +734,24 @@ export async function readCmsSponsors(bypassCache = false): Promise<SponsorItem[
     }
   }
 
+  // Honor local edits/deletes first when running without GCP credentials
+  try {
+    if (fs.existsSync(CMS_SPONSORS_LOCAL)) {
+      const parsed = JSON.parse(fs.readFileSync(CMS_SPONSORS_LOCAL, "utf-8")) as SponsorItem[];
+      if (Array.isArray(parsed)) {
+        cmsSponsorsCache = { items: parsed, loadedAt: Date.now() };
+        return parsed;
+      }
+    }
+  } catch {}
+
   const publicSponsors = await fetchPublicGcsJson<SponsorItem[]>(CMS_SPONSORS_OBJECT);
-  if (Array.isArray(publicSponsors) && publicSponsors.length > 0) {
+  if (Array.isArray(publicSponsors)) {
     cmsSponsorsCache = { items: publicSponsors, loadedAt: Date.now() };
     return publicSponsors;
   }
 
-  try {
-    if (!fs.existsSync(CMS_SPONSORS_LOCAL)) return SEED_SPONSORS;
-    const parsed = JSON.parse(fs.readFileSync(CMS_SPONSORS_LOCAL, "utf-8")) as SponsorItem[];
-    return Array.isArray(parsed) && parsed.length > 0 ? parsed : SEED_SPONSORS;
-  } catch {
-    return SEED_SPONSORS;
-  }
+  return SEED_SPONSORS;
 }
 
 async function writeCmsSponsors(items: SponsorItem[]): Promise<void> {
@@ -815,7 +817,7 @@ export async function readCmsAnnouncements(bypassCache = false): Promise<Announc
       }
       const [buf] = await file.download();
       const parsed = JSON.parse(buf.toString("utf-8")) as Announcement[];
-      const items = Array.isArray(parsed) && parsed.length > 0 ? parsed : SEED_ANNOUNCEMENTS;
+      const items = Array.isArray(parsed) ? parsed : SEED_ANNOUNCEMENTS;
       cmsAnnouncementsCache = { items, loadedAt: Date.now() };
       return items;
     } catch {
@@ -823,19 +825,24 @@ export async function readCmsAnnouncements(bypassCache = false): Promise<Announc
     }
   }
 
+  // Honor local edits/deletes first when running without GCP credentials
+  try {
+    if (fs.existsSync(CMS_ANNOUNCEMENTS_LOCAL)) {
+      const parsed = JSON.parse(fs.readFileSync(CMS_ANNOUNCEMENTS_LOCAL, "utf-8")) as Announcement[];
+      if (Array.isArray(parsed)) {
+        cmsAnnouncementsCache = { items: parsed, loadedAt: Date.now() };
+        return parsed;
+      }
+    }
+  } catch {}
+
   const publicAnns = await fetchPublicGcsJson<Announcement[]>(CMS_ANNOUNCEMENTS_OBJECT);
-  if (Array.isArray(publicAnns) && publicAnns.length > 0) {
+  if (Array.isArray(publicAnns)) {
     cmsAnnouncementsCache = { items: publicAnns, loadedAt: Date.now() };
     return publicAnns;
   }
 
-  try {
-    if (!fs.existsSync(CMS_ANNOUNCEMENTS_LOCAL)) return SEED_ANNOUNCEMENTS;
-    const parsed = JSON.parse(fs.readFileSync(CMS_ANNOUNCEMENTS_LOCAL, "utf-8")) as Announcement[];
-    return Array.isArray(parsed) && parsed.length > 0 ? parsed : SEED_ANNOUNCEMENTS;
-  } catch {
-    return SEED_ANNOUNCEMENTS;
-  }
+  return SEED_ANNOUNCEMENTS;
 }
 
 async function writeCmsAnnouncements(items: Announcement[]): Promise<void> {
@@ -966,6 +973,23 @@ export async function readSiteSettings(bypassCache = false): Promise<SiteSetting
     }
   }
 
+  // Honor local saved settings first when running without GCP credentials
+  try {
+    if (fs.existsSync(SITE_SETTINGS_LOCAL)) {
+      const parsed = JSON.parse(fs.readFileSync(SITE_SETTINGS_LOCAL, "utf-8")) as Partial<SiteSettings>;
+      if (parsed && parsed.whatsappPhone) {
+        const wa = normalizeTurkishWhatsappPhone(parsed.whatsappPhone) || fallback.whatsappPhone;
+        const merged: SiteSettings = {
+          whatsappPhone: wa,
+          phoneDisplay: parsed.phoneDisplay?.trim() || formatTurkishPhoneDisplay(wa),
+          updatedAt: parsed.updatedAt,
+        };
+        siteSettingsCache = { value: merged, loadedAt: Date.now() };
+        return merged;
+      }
+    }
+  } catch {}
+
   const publicSettings = await fetchPublicGcsJson<Partial<SiteSettings>>(SITE_SETTINGS_OBJECT);
   if (publicSettings && publicSettings.whatsappPhone) {
     const wa = normalizeTurkishWhatsappPhone(publicSettings.whatsappPhone) || fallback.whatsappPhone;
@@ -978,18 +1002,7 @@ export async function readSiteSettings(bypassCache = false): Promise<SiteSetting
     return merged;
   }
 
-  try {
-    if (!fs.existsSync(SITE_SETTINGS_LOCAL)) return fallback;
-    const parsed = JSON.parse(fs.readFileSync(SITE_SETTINGS_LOCAL, "utf-8")) as Partial<SiteSettings>;
-    const wa = normalizeTurkishWhatsappPhone(parsed.whatsappPhone || "") || fallback.whatsappPhone;
-    return {
-      whatsappPhone: wa,
-      phoneDisplay: parsed.phoneDisplay?.trim() || formatTurkishPhoneDisplay(wa),
-      updatedAt: parsed.updatedAt,
-    };
-  } catch {
-    return fallback;
-  }
+  return fallback;
 }
 
 export async function saveSiteSettings(input: {

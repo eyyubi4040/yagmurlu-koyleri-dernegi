@@ -570,7 +570,7 @@ const server = Bun.serve({
       if (providedPin !== ADMIN_PIN) {
         return jsonResponse({ ok: false, message: "Yetkisiz işlem." }, 401);
       }
-      const id = pathname.slice("/api/admin/sponsors/".length).trim();
+      const id = decodeURIComponent(pathname.slice("/api/admin/sponsors/".length)).trim();
       const deleted = await deleteCmsSponsor(id);
       if (!deleted) return jsonResponse({ ok: false, message: "Sponsor bulunamadı." }, 404);
       return jsonResponse({ ok: true, message: "Sponsor kaldırıldı." });
@@ -652,7 +652,7 @@ const server = Bun.serve({
       if (providedPin !== ADMIN_PIN) {
         return jsonResponse({ ok: false, message: "Yetkisiz işlem." }, 401);
       }
-      const id = pathname.slice("/api/admin/announcements/".length).trim();
+      const id = decodeURIComponent(pathname.slice("/api/admin/announcements/".length)).trim();
       const deleted = await deleteCmsAnnouncement(id);
       if (!deleted) return jsonResponse({ ok: false, message: "Duyuru bulunamadı." }, 404);
       return jsonResponse({ ok: true, message: "Duyuru kaldırıldı." });

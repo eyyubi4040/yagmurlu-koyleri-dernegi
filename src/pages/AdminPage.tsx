@@ -299,15 +299,18 @@ export function AdminPage() {
   };
 
   const handleDeleteSponsor = async (id: string) => {
-    const res = await fetch(`/api/admin/sponsors/${encodeURIComponent(id)}`, {
-      method: "DELETE",
-      headers: { "x-admin-pin": pin },
-    });
-    const json = await res.json();
-    if (res.ok) {
-      showToast(json.message);
+    try {
+      const res = await fetch(`/api/admin/sponsors/${encodeURIComponent(id)}`, {
+        method: "DELETE",
+        headers: { "x-admin-pin": pin },
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json?.message || "Sponsor silinemedi.");
+      showToast(json.message || "Sponsor kaldırıldı.");
       await loadOverview(pin);
       void refreshSiteData();
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : "Sponsor silinemedi.");
     }
   };
 
@@ -346,15 +349,18 @@ export function AdminPage() {
   };
 
   const handleDeleteAnnouncement = async (id: string) => {
-    const res = await fetch(`/api/admin/announcements/${encodeURIComponent(id)}`, {
-      method: "DELETE",
-      headers: { "x-admin-pin": pin },
-    });
-    const json = await res.json();
-    if (res.ok) {
-      showToast(json.message);
+    try {
+      const res = await fetch(`/api/admin/announcements/${encodeURIComponent(id)}`, {
+        method: "DELETE",
+        headers: { "x-admin-pin": pin },
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json?.message || "Duyuru silinemedi.");
+      showToast(json.message || "Duyuru kaldırıldı.");
       await loadOverview(pin);
       void refreshSiteData();
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : "Duyuru silinemedi.");
     }
   };
 
