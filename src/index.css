@@ -100,42 +100,26 @@ textarea:user-invalid {
   white-space: nowrap;
 }
 
-/* Smooth Infinite Sponsor Logo Marquee */
+/* Smooth Infinite Sponsor Logo Marquee (GPU-safe on iOS Safari & Android Chrome) */
 @keyframes sponsor-marquee {
   0% {
-    transform: translate3d(0, 0, 0);
+    transform: translateX(0%);
   }
   100% {
-    transform: translate3d(-50%, 0, 0);
+    transform: translateX(-50%);
   }
 }
 
 .sponsor-marquee-track {
   display: flex;
   width: max-content;
+  will-change: transform;
   animation: sponsor-marquee 34s linear infinite;
 }
 
 .sponsor-marquee-wrap:hover .sponsor-marquee-track,
 .sponsor-marquee-wrap:focus-within .sponsor-marquee-track {
   animation-play-state: paused;
-}
-
-.sponsor-marquee-mask {
-  mask-image: linear-gradient(
-    to right,
-    transparent 0%,
-    black 7%,
-    black 93%,
-    transparent 100%
-  );
-  -webkit-mask-image: linear-gradient(
-    to right,
-    transparent 0%,
-    black 7%,
-    black 93%,
-    transparent 100%
-  );
 }
 
 @media (prefers-reduced-motion: reduce) {
