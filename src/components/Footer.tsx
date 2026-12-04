@@ -15,9 +15,9 @@ export function Footer() {
       />
 
       <div className="relative mx-auto max-w-7xl px-4 pt-16 pb-12 sm:px-6 lg:pt-20">
-        <div className="grid gap-12 border-b border-white/10 pb-14 lg:grid-cols-12">
+        <div className="grid gap-10 border-b border-white/10 pb-14 lg:grid-cols-12">
           {/* Brand Column */}
-          <div className="lg:col-span-5">
+          <div className="lg:col-span-4">
             <Link
               to="/"
               onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
@@ -99,7 +99,7 @@ export function Footer() {
           </div>
 
           {/* Contact Column */}
-          <div className="lg:col-span-2">
+          <div className="lg:col-span-3">
             <h3 className="font-mono text-xs font-semibold tracking-widest text-slate-400 uppercase">
               İletişim
             </h3>
@@ -128,7 +128,7 @@ export function Footer() {
                 <Mail className="h-4 w-4 shrink-0 text-[#38BDF8]" aria-hidden="true" />
                 <a
                   href={`mailto:${data.bankInfo.email}`}
-                  className="break-all text-xs hover:text-white"
+                  className="whitespace-nowrap text-xs hover:text-white"
                 >
                   {data.bankInfo.email}
                 </a>
