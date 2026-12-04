@@ -1,6 +1,7 @@
-import { Calendar, CheckCircle2, Clock, Expand, MapPin, Phone, Share2, Trash2 } from "lucide-react";
+import { Calendar, CheckCircle2, Clock, Expand, MapPin, Phone, Trash2 } from "lucide-react";
 import { formatTurkishDate } from "@/lib/api";
 import type { SpecialDayPost } from "@/lib/types";
+import { WhatsAppIcon } from "./WhatsAppIcon";
 
 interface SpecialDayCardProps {
   post: SpecialDayPost;
@@ -211,7 +212,7 @@ export function SpecialDayCard({
               rel="noopener noreferrer"
               className={`inline-flex min-h-[40px] items-center gap-2 rounded-full px-4 text-xs font-semibold transition-colors ${meta.shareBtnClass}`}
             >
-              <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
+              <WhatsAppIcon className="h-4 w-4" />
               WhatsApp’ta Paylaş
             </a>
           )}

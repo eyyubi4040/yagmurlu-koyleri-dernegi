@@ -7,13 +7,13 @@ import {
   Loader2,
   Mail,
   MapPin,
-  MessageCircle,
   Phone,
 } from "lucide-react";
 import { useSiteData } from "@/context/SiteDataContext";
 import { ASSETS } from "@/lib/assets";
 import { IbanQuickCard } from "@/components/IbanQuickCard";
 import { PageHeroBanner } from "@/components/PageHeroBanner";
+import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 
 const TOPIC_LABELS: Record<
   "genel" | "taziye-bildirimi" | "burs-destegi" | "senlik-organizasyon" | "uyelik",
@@ -195,7 +195,7 @@ export function IletisimPage() {
                   rel="noopener noreferrer"
                   className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-full bg-[#16A34A] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#15803D]"
                 >
-                  <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                  <WhatsAppIcon className="h-[18px] w-[18px]" />
                   WhatsApp Hattı
                 </a>
                 {data.bankInfo.mapsUrl && (
@@ -251,7 +251,7 @@ export function IletisimPage() {
                           rel="noopener noreferrer"
                           className="inline-flex min-h-[42px] items-center gap-2 rounded-full bg-[#16A34A] px-5 text-xs font-semibold text-white transition-colors hover:bg-[#15803D]"
                         >
-                          <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                          <WhatsAppIcon className="h-[18px] w-[18px]" />
                           WhatsApp’ta Gönder
                         </a>
                         <button
@@ -358,7 +358,7 @@ export function IletisimPage() {
                     {submitting ? (
                       <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                     ) : (
-                      <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                      <WhatsAppIcon className="h-5 w-5" />
                     )}
                     WhatsApp Hattına Gönder
                   </button>

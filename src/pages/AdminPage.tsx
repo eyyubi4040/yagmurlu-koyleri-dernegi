@@ -9,7 +9,6 @@ import {
   Lock,
   LogOut,
   Megaphone,
-  MessageCircle,
   Plus,
   RefreshCw,
   ShieldCheck,
@@ -21,6 +20,7 @@ import { formatTurkishDate } from "@/lib/api";
 import type { Announcement, SpecialDayPost, SponsorItem } from "@/lib/types";
 import { BrandLogo } from "@/components/BrandLogo";
 import { SpecialDayCard } from "@/components/SpecialDayCard";
+import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 
 interface AdminSubmission {
   id: string;
@@ -1135,8 +1135,8 @@ export function AdminPage() {
             <div className="rounded-3xl border border-emerald-200 bg-white p-6 shadow-sm">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="flex items-start gap-3">
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
-                    <MessageCircle className="h-5 w-5" aria-hidden="true" />
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#25D366]/15 text-[#15803D]">
+                    <WhatsAppIcon className="h-6 w-6" />
                   </span>
                   <div>
                     <h2 className="font-editorial text-xl font-bold text-slate-950">
