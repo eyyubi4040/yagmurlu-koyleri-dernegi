@@ -545,7 +545,9 @@ export const BANK_INFO = {
   note: "Açıklama kısmına 'Öğrenci Bursu', 'Aidat' veya 'Sosyal Dayanışma' yazmanız yeterlidir.",
   founded: 2018,
   city: "Kırşehir",
-  address: "Ahi Evran Mahallesi, Dernekler Kültür Çarşısı, Merkez / Kırşehir",
+  address: "Kuşdilli, Çarşı Camii 3. Sk. No:8, 40100 Kırşehir Merkez/Kırşehir",
+  mapsUrl:
+    "https://www.google.com/maps/place//data=!4m2!3m1!1s0x14d5739c2ccd85af:0x176601e426f45c04",
   phone: "+90 (500) 000 00 00 (Demo)",
   email: "bilgi@yagmurlukoyleri.org",
 };

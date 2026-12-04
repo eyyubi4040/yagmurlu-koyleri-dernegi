@@ -89,6 +89,7 @@ export interface BankInfo {
   founded: number;
   city: string;
   address: string;
+  mapsUrl?: string;
   phone: string;
   email: string;
 }

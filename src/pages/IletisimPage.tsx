@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { CheckCircle2, ChevronDown, Clock, Loader2, Mail, MapPin, Phone } from "lucide-react";
+import { CheckCircle2, ChevronDown, Clock, ExternalLink, Loader2, Mail, MapPin, Phone } from "lucide-react";
 import { useSiteData } from "@/context/SiteDataContext";
 import { ASSETS } from "@/lib/assets";
 import { postJson } from "@/lib/api";
@@ -69,7 +69,14 @@ export function IletisimPage() {
               <ul className="mt-5 space-y-4 text-sm text-slate-700">
                 <li className="flex items-start gap-3">
                   <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-[#0284C7]" aria-hidden="true" />
-                  <span>{data.bankInfo.address}</span>
+                  <a
+                    href={data.bankInfo.mapsUrl || "#"}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:text-[#0369A1] hover:underline"
+                  >
+                    {data.bankInfo.address}
+                  </a>
                 </li>
                 <li className="flex items-center gap-3">
                   <Phone className="h-5 w-5 shrink-0 text-[#0284C7]" aria-hidden="true" />
@@ -88,6 +95,19 @@ export function IletisimPage() {
                   <span>Hafta İçi 09:00 – 18:00 • Taziye Hattı 7/24 Aktif</span>
                 </li>
               </ul>
+              {data.bankInfo.mapsUrl && (
+                <div className="mt-5 border-t border-slate-900/8 pt-4">
+                  <a
+                    href={data.bankInfo.mapsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-full bg-[#0C161F] px-5 text-xs font-semibold text-white transition-colors hover:bg-[#0284C7]"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                    Google Haritalar’da Yol Tarifi Al
+                  </a>
+                </div>
+              )}
               </div>
             </div>
 

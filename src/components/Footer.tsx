@@ -106,9 +106,14 @@ export function Footer() {
             <ul className="mt-5 space-y-3.5 text-sm text-slate-300">
               <li className="flex items-start gap-2.5">
                 <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#38BDF8]" aria-hidden="true" />
-                <span className="text-xs leading-relaxed text-slate-400">
+                <a
+                  href={data.bankInfo.mapsUrl || "#"}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-xs leading-relaxed text-slate-400 transition-colors hover:text-white"
+                >
                   {data.bankInfo.address}
-                </span>
+                </a>
               </li>
               <li className="flex items-center gap-2.5">
                 <Phone className="h-4 w-4 shrink-0 text-[#38BDF8]" aria-hidden="true" />
