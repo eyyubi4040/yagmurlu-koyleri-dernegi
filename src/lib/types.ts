@@ -91,6 +91,7 @@ export interface BankInfo {
   address: string;
   mapsUrl?: string;
   phone: string;
+  whatsappPhone?: string;
   email: string;
 }
 

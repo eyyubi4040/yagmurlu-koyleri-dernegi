@@ -550,5 +550,6 @@ export const BANK_INFO = {
   mapsUrl:
     "https://www.google.com/maps/place//data=!4m2!3m1!1s0x14d5739c2ccd85af:0x176601e426f45c04",
   phone: "+90 (500) 000 00 00 (Demo)",
+  whatsappPhone: "905000000000",
   email: "bilgi@yagmurlukoyleri.org",
 };

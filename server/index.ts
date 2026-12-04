@@ -22,10 +22,13 @@ import {
   deleteSpecialDayPost,
   getStorageInfo,
   getSubmissionStats,
+  normalizeTurkishWhatsappPhone,
   readCmsAnnouncements,
   readCmsSponsors,
   readCollection,
+  readSiteSettings,
   readSpecialDays,
+  saveSiteSettings,
   saveSubmission,
   uploadCmsMedia,
   uploadSpecialDayImage,
@@ -166,11 +169,12 @@ const server = Bun.serve({
     }
 
     if (pathname === "/api/site-data" && req.method === "GET") {
-      const [announcements, sponsors, allSpecialDays, liveStats] = await Promise.all([
+      const [announcements, sponsors, allSpecialDays, liveStats, siteSettings] = await Promise.all([
         readCmsAnnouncements(),
         readCmsSponsors(),
         readSpecialDays(),
         getSubmissionStats(),
+        readSiteSettings(),
       ]);
       return jsonResponse({
         villages: VILLAGES,
@@ -178,7 +182,11 @@ const server = Bun.serve({
         metrics: TRANSPARENCY_METRICS,
         board: BOARD_MEMBERS,
         faq: FAQ_ITEMS,
-        bankInfo: BANK_INFO,
+        bankInfo: {
+          ...BANK_INFO,
+          whatsappPhone: siteSettings.whatsappPhone,
+          phone: siteSettings.phoneDisplay || BANK_INFO.phone,
+        },
         sponsors,
         adPackages: AD_PACKAGES,
         specialDays: allSpecialDays.filter((i) => i.status === "approved"),
@@ -379,6 +387,7 @@ const server = Bun.serve({
         contacts,
         pledges,
         sponsorInquiries,
+        siteSettings,
       ] = await Promise.all([
         readCmsSponsors(true),
         readCmsAnnouncements(true),
@@ -388,6 +397,7 @@ const server = Bun.serve({
         readCollection("contact", true),
         readCollection("pledge", true),
         readCollection("sponsor", true),
+        readSiteSettings(true),
       ]);
 
       return jsonResponse({
@@ -400,8 +410,41 @@ const server = Bun.serve({
         contacts,
         pledges,
         sponsorInquiries,
+        siteSettings,
         storage: getStorageInfo(),
       });
+    }
+
+    if (pathname === "/api/admin/settings" && req.method === "POST") {
+      const providedPin = req.headers.get("x-admin-pin") || "";
+      if (providedPin !== ADMIN_PIN) {
+        return jsonResponse({ ok: false, message: "Yetkisiz işlem." }, 401);
+      }
+      try {
+        const body = (await req.json()) as { whatsappPhone?: string; phoneDisplay?: string };
+        const normalized = normalizeTurkishWhatsappPhone(String(body.whatsappPhone || ""));
+        if (normalized.length < 10 || normalized.length > 15) {
+          return jsonResponse(
+            {
+              ok: false,
+              message: "Geçerli bir WhatsApp telefon numarası giriniz (örn: 0532 123 45 67).",
+            },
+            400
+          );
+        }
+        const saved = await saveSiteSettings({
+          whatsappPhone: normalized,
+          phoneDisplay: body.phoneDisplay ? String(body.phoneDisplay).trim() : undefined,
+        });
+        return jsonResponse({
+          ok: true,
+          siteSettings: saved,
+          message: "Dernek WhatsApp ve telefon hattı güncellendi ve yayına alındı.",
+        });
+      } catch (err) {
+        console.error("[ADMIN] Ayar güncelleme hatası:", err);
+        return jsonResponse({ ok: false, message: "Ayarlar kaydedilemedi." }, 500);
+      }
     }
 
     if (pathname === "/api/admin/sponsors" && req.method === "POST") {

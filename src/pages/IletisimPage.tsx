@@ -1,41 +1,131 @@
 import { useState } from "react";
-import { CheckCircle2, ChevronDown, Clock, ExternalLink, Loader2, Mail, MapPin, Phone } from "lucide-react";
+import {
+  CheckCircle2,
+  ChevronDown,
+  Clock,
+  ExternalLink,
+  Loader2,
+  Mail,
+  MapPin,
+  MessageCircle,
+  Phone,
+} from "lucide-react";
 import { useSiteData } from "@/context/SiteDataContext";
 import { ASSETS } from "@/lib/assets";
-import { postJson } from "@/lib/api";
 import { IbanQuickCard } from "@/components/IbanQuickCard";
 import { PageHeroBanner } from "@/components/PageHeroBanner";
+
+const TOPIC_LABELS: Record<
+  "genel" | "taziye-bildirimi" | "burs-destegi" | "senlik-organizasyon" | "uyelik",
+  string
+> = {
+  genel: "Genel Bilgi & Öneri",
+  "taziye-bildirimi": "Acil Taziye / Vefat Bildirimi",
+  "burs-destegi": "Öğrenci Bursu & Bağış",
+  "senlik-organizasyon": "1 Ağustos 2027 Kurtbeli Yeniyapan Şenliği",
+  uyelik: "Üyelik İşlemleri",
+};
+
+function sanitizeWhatsappDigits(raw?: string): string {
+  const digits = (raw || "905000000000").replace(/\D+/g, "");
+  if (digits.startsWith("0") && digits.length === 11) return `9${digits}`;
+  if (digits.length === 10 && digits.startsWith("5")) return `90${digits}`;
+  return digits || "905000000000";
+}
 
 export function IletisimPage() {
   const { data } = useSiteData();
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
-  const [topic, setTopic] = useState<
-    "genel" | "taziye-bildirimi" | "burs-destegi" | "senlik-organizasyon" | "uyelik"
-  >("genel");
+  const [topic, setTopic] = useState<keyof typeof TOPIC_LABELS>("genel");
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
-  const [result, setResult] = useState<{ referenceCode: string; message: string } | null>(null);
+  const [result, setResult] = useState<{
+    referenceCode?: string;
+    message: string;
+    whatsappUrl: string;
+  } | null>(null);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const whatsappDigits = sanitizeWhatsappDigits(data.bankInfo.whatsappPhone);
+  const directWhatsappHref = `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(
+    "Merhaba, Yağmurlu Köyleri Derneği web sitesi üzerinden ulaşıyorum."
+  )}`;
+
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
-    setSubmitting(true);
-    try {
-      const res = await postJson<{ ok: boolean; referenceCode: string; message: string }>(
-        "/api/contact",
-        { fullName, phone, topic, message }
-      );
-      setResult(res);
-      setFullName("");
-      setPhone("");
-      setMessage("");
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Mesaj gönderilemedi.");
-    } finally {
-      setSubmitting(false);
+
+    const trimmedName = fullName.trim();
+    const trimmedPhone = phone.trim();
+    const trimmedMessage = message.trim();
+
+    if (trimmedName.length < 3) {
+      setError("Ad soyad en az 3 karakter olmalıdır.");
+      return;
     }
+    if (trimmedPhone.length < 10) {
+      setError("Geçerli bir telefon numarası giriniz.");
+      return;
+    }
+    if (trimmedMessage.length < 10) {
+      setError("Mesajınız en az 10 karakter olmalıdır.");
+      return;
+    }
+
+    const topicLabel = TOPIC_LABELS[topic];
+    const waLines = [
+      "*Yağmurlu Köyleri Derneği — Mesaj & Taziye Bildirimi*",
+      "",
+      `*Konu:* ${topicLabel}`,
+      `*Ad Soyad:* ${trimmedName}`,
+      `*Telefon:* ${trimmedPhone}`,
+      "",
+      "*Mesaj:*",
+      trimmedMessage,
+    ];
+    const whatsappUrl = `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(
+      waLines.join("\n")
+    )}`;
+
+    // Open WhatsApp synchronously within user gesture so iOS Safari & Chrome never block it
+    const opened = window.open(whatsappUrl, "_blank", "noopener,noreferrer");
+
+    setSubmitting(true);
+    setResult({
+      message:
+        "Mesajınız derneğimizin WhatsApp hattına hazırlandı. WhatsApp penceresinde 'Gönder' tuşuna basarak iletebilirsiniz.",
+      whatsappUrl,
+    });
+    setFullName("");
+    setPhone("");
+    setMessage("");
+
+    // Also archive a backup record in GCS/Admin panel without blocking WhatsApp delivery
+    void fetch("/api/contact", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      keepalive: true,
+      body: JSON.stringify({
+        fullName: trimmedName,
+        phone: trimmedPhone,
+        topic,
+        message: trimmedMessage,
+      }),
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json: { referenceCode?: string } | null) => {
+        if (json?.referenceCode) {
+          setResult((prev) => (prev ? { ...prev, referenceCode: json.referenceCode } : prev));
+        }
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        setSubmitting(false);
+        if (!opened) {
+          window.location.href = whatsappUrl;
+        }
+      });
   };
 
   return (
@@ -80,7 +170,10 @@ export function IletisimPage() {
                 </li>
                 <li className="flex items-center gap-3">
                   <Phone className="h-5 w-5 shrink-0 text-[#0284C7]" aria-hidden="true" />
-                  <a href="tel:+905000000000" className="font-mono font-semibold hover:text-[#0369A1]">
+                  <a
+                    href={`tel:+${whatsappDigits}`}
+                    className="font-mono font-semibold hover:text-[#0369A1]"
+                  >
                     {data.bankInfo.phone}
                   </a>
                 </li>
@@ -95,19 +188,28 @@ export function IletisimPage() {
                   <span>Hafta İçi 09:00 – 18:00 • Taziye Hattı 7/24 Aktif</span>
                 </li>
               </ul>
-              {data.bankInfo.mapsUrl && (
-                <div className="mt-5 border-t border-slate-900/8 pt-4">
+              <div className="mt-5 grid gap-2.5 border-t border-slate-900/8 pt-4 sm:grid-cols-2">
+                <a
+                  href={directWhatsappHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-full bg-[#16A34A] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#15803D]"
+                >
+                  <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                  WhatsApp Hattı
+                </a>
+                {data.bankInfo.mapsUrl && (
                   <a
                     href={data.bankInfo.mapsUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-full bg-[#0C161F] px-5 text-xs font-semibold text-white transition-colors hover:bg-[#0284C7]"
+                    className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-full bg-[#0C161F] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#0284C7]"
                   >
                     <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                    Google Haritalar’da Yol Tarifi Al
+                    Haritada Yol Tarifi
                   </a>
-                </div>
-              )}
+                )}
+              </div>
               </div>
             </div>
 
@@ -121,8 +223,8 @@ export function IletisimPage() {
                 Mesaj &amp; Taziye Bildirim Formu
               </h2>
               <p className="mt-2 text-sm text-slate-600">
-                İlettiğiniz mesajlar doğrudan dernek yönetim sekreteryamıza düşer ve aynı gün
-                dönüş sağlanır.
+                İlettiğiniz mesaj ve acil taziye bildirimleri doğrudan derneğimizin WhatsApp hattına
+                yönlendirilir ve eş zamanlı olarak sekreterya kaydına alınır.
               </p>
 
               {result ? (
@@ -134,19 +236,32 @@ export function IletisimPage() {
                   <div className="flex items-start gap-3">
                     <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0 text-emerald-600" aria-hidden="true" />
                     <div>
-                      <p className="font-mono text-xs font-bold text-emerald-800">
-                        KAYIT NO: {result.referenceCode}
-                      </p>
+                      {result.referenceCode && (
+                        <p className="font-mono text-xs font-bold text-emerald-800">
+                          KAYIT NO: {result.referenceCode}
+                        </p>
+                      )}
                       <p className="mt-1 text-base font-semibold text-slate-900">
                         {result.message}
                       </p>
-                      <button
-                        type="button"
-                        onClick={() => setResult(null)}
-                        className="mt-4 inline-flex min-h-[40px] items-center rounded-full bg-slate-900 px-5 text-xs font-semibold text-white"
-                      >
-                        Yeni Mesaj Gönder
-                      </button>
+                      <div className="mt-4 flex flex-wrap gap-2.5">
+                        <a
+                          href={result.whatsappUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex min-h-[42px] items-center gap-2 rounded-full bg-[#16A34A] px-5 text-xs font-semibold text-white transition-colors hover:bg-[#15803D]"
+                        >
+                          <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                          WhatsApp’ta Gönder
+                        </a>
+                        <button
+                          type="button"
+                          onClick={() => setResult(null)}
+                          className="inline-flex min-h-[42px] items-center rounded-full bg-slate-900 px-5 text-xs font-semibold text-white transition-colors hover:bg-slate-800"
+                        >
+                          Yeni Mesaj Yaz
+                        </button>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -238,10 +353,14 @@ export function IletisimPage() {
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="inline-flex h-13 w-full items-center justify-center gap-2 rounded-full bg-[#0C161F] px-6 text-sm font-semibold text-white shadow-md transition-all hover:bg-slate-800 disabled:opacity-60"
+                    className="inline-flex h-13 w-full items-center justify-center gap-2 rounded-full bg-[#16A34A] px-6 text-sm font-semibold text-white shadow-md transition-all hover:bg-[#15803D] active:scale-[0.99] disabled:opacity-60"
                   >
-                    {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
-                    Mesajı Derneğe İlet
+                    {submitting ? (
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                    )}
+                    WhatsApp Hattına Gönder
                   </button>
                 </form>
               )}

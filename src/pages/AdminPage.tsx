@@ -9,6 +9,7 @@ import {
   Lock,
   LogOut,
   Megaphone,
+  MessageCircle,
   Plus,
   RefreshCw,
   ShieldCheck,
@@ -38,6 +39,7 @@ interface AdminOverview {
   contacts: AdminSubmission[];
   pledges: AdminSubmission[];
   sponsorInquiries: AdminSubmission[];
+  siteSettings?: { whatsappPhone: string; phoneDisplay: string; updatedAt?: string };
   storage: { mode: string; bucket: string | null; prefix: string };
 }
 
@@ -88,6 +90,11 @@ export function AdminPage() {
   const [annImage, setAnnImage] = useState<File | null>(null);
   const [annBusy, setAnnBusy] = useState(false);
 
+  // WhatsApp & Contact Hotline Settings
+  const [waPhoneInput, setWaPhoneInput] = useState("");
+  const [waDisplayInput, setWaDisplayInput] = useState("");
+  const [waBusy, setWaBusy] = useState(false);
+
   const showToast = (msg: string) => {
     setToast(msg);
     window.setTimeout(() => setToast(""), 4500);
@@ -107,7 +114,12 @@ export function AdminPage() {
         throw new Error(json?.message || "PIN kodu hatalı.");
       }
       sessionStorage.setItem(PIN_SESSION_KEY, pinToUse.trim());
-      setOverview(json as AdminOverview);
+      const parsedOverview = json as AdminOverview;
+      setOverview(parsedOverview);
+      if (parsedOverview.siteSettings) {
+        setWaPhoneInput(parsedOverview.siteSettings.whatsappPhone || "");
+        setWaDisplayInput(parsedOverview.siteSettings.phoneDisplay || "");
+      }
       setUnlocked(true);
     } catch (err: unknown) {
       setAuthError(err instanceof Error ? err.message : "Giriş yapılamadı.");
@@ -300,6 +312,33 @@ export function AdminPage() {
       showToast(json.message);
       await loadOverview(pin);
       void refreshSiteData();
+    }
+  };
+
+  const handleSaveWhatsappSettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setWaBusy(true);
+    try {
+      const res = await fetch("/api/admin/settings", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-admin-pin": pin,
+        },
+        body: JSON.stringify({
+          whatsappPhone: waPhoneInput,
+          phoneDisplay: waDisplayInput,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json?.message || "Ayarlar kaydedilemedi.");
+      showToast(json.message);
+      await loadOverview(pin);
+      void refreshSiteData();
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : "Hata oluştu.");
+    } finally {
+      setWaBusy(false);
     }
   };
 
@@ -1089,9 +1128,71 @@ export function AdminPage() {
           </div>
         )}
 
-        {/* TAB 4: ÜYELİK & BAŞVURULAR */}
+        {/* TAB 4: ÜYELİK, BAŞVURULAR & WHATSAPP HATTI */}
         {activeTab === "basvurular" && (
           <div className="space-y-8">
+            {/* Dernek WhatsApp & İletişim Hattı Ayarı */}
+            <div className="rounded-3xl border border-emerald-200 bg-white p-6 shadow-sm">
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div className="flex items-start gap-3">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
+                    <MessageCircle className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <h2 className="font-editorial text-xl font-bold text-slate-950">
+                      Dernek WhatsApp &amp; İletişim Hattı
+                    </h2>
+                    <p className="mt-1 text-xs text-slate-600">
+                      İletişim sayfasındaki “Mesaj &amp; Taziye Bildirim Formu” buradan tanımlanan
+                      WhatsApp numarasına doğrudan gönderilir. Numarayı kaydettiğiniz anda tüm
+                      sitede güncellenir.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <form
+                onSubmit={handleSaveWhatsappSettings}
+                className="mt-5 grid items-end gap-4 sm:grid-cols-12"
+              >
+                <div className="sm:col-span-5">
+                  <label className="block text-xs font-semibold text-slate-700">
+                    WhatsApp Hattı Numarası *
+                  </label>
+                  <input
+                    type="tel"
+                    required
+                    value={waPhoneInput}
+                    onChange={(e) => setWaPhoneInput(e.target.value)}
+                    placeholder="Örn: 0532 123 45 67 veya 905321234567"
+                    className="mt-1.5 min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 font-mono text-sm text-slate-900"
+                  />
+                </div>
+                <div className="sm:col-span-4">
+                  <label className="block text-xs font-semibold text-slate-700">
+                    Sitede Görünen Telefon Yazısı (Opsiyonel)
+                  </label>
+                  <input
+                    type="text"
+                    value={waDisplayInput}
+                    onChange={(e) => setWaDisplayInput(e.target.value)}
+                    placeholder="Boş bırakırsanız otomatik biçimlenir"
+                    className="mt-1.5 min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 text-sm text-slate-900"
+                  />
+                </div>
+                <div className="sm:col-span-3">
+                  <button
+                    type="submit"
+                    disabled={waBusy}
+                    className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-[#16A34A] px-5 text-xs font-bold text-white shadow-sm transition-colors hover:bg-[#15803D] disabled:opacity-60"
+                  >
+                    {waBusy && <Loader2 className="h-4 w-4 animate-spin" />}
+                    Kaydet &amp; Yayına Al
+                  </button>
+                </div>
+              </form>
+            </div>
+
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
                 <h2 className="font-editorial text-2xl font-bold text-slate-950">

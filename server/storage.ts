@@ -865,6 +865,138 @@ export async function deleteCmsAnnouncement(id: string): Promise<boolean> {
   return task;
 }
 
+export interface SiteSettings {
+  whatsappPhone: string;
+  phoneDisplay: string;
+  updatedAt?: string;
+}
+
+const SITE_SETTINGS_OBJECT = `${DATA_PREFIX}/site-settings.json`;
+const SITE_SETTINGS_LOCAL = path.join(LOCAL_FALLBACK_DIR, "site-settings.json");
+
+let siteSettingsCache: { value: SiteSettings; loadedAt: number } | null = null;
+
+export function normalizeTurkishWhatsappPhone(raw: string): string {
+  const digits = raw.replace(/\D+/g, "");
+  if (!digits) return "";
+  if (digits.startsWith("0090") && digits.length >= 14) return digits.slice(2);
+  if (digits.startsWith("90") && digits.length >= 12) return digits;
+  if (digits.startsWith("0") && digits.length === 11) return `9${digits}`;
+  if (digits.length === 10 && digits.startsWith("5")) return `90${digits}`;
+  return digits;
+}
+
+export function formatTurkishPhoneDisplay(normalizedDigits: string): string {
+  const digits = normalizeTurkishWhatsappPhone(normalizedDigits);
+  if (digits === "905000000000") return "+90 (500) 000 00 00 (Demo)";
+  if (digits.startsWith("90") && digits.length === 12) {
+    const local = digits.slice(2);
+    return `+90 (${local.slice(0, 3)}) ${local.slice(3, 6)} ${local.slice(6, 8)} ${local.slice(8, 10)}`;
+  }
+  return `+${digits}`;
+}
+
+function getDefaultSiteSettings(): SiteSettings {
+  const envWa = normalizeTurkishWhatsappPhone(process.env.WHATSAPP_PHONE || "");
+  const whatsappPhone = envWa.length >= 10 ? envWa : "905000000000";
+  return {
+    whatsappPhone,
+    phoneDisplay: formatTurkishPhoneDisplay(whatsappPhone),
+  };
+}
+
+export async function readSiteSettings(bypassCache = false): Promise<SiteSettings> {
+  if (
+    !bypassCache &&
+    siteSettingsCache &&
+    Date.now() - siteSettingsCache.loadedAt < CACHE_TTL_MS
+  ) {
+    return siteSettingsCache.value;
+  }
+
+  const fallback = getDefaultSiteSettings();
+  const bucket = initGcs();
+  if (bucket) {
+    try {
+      const file = bucket.file(SITE_SETTINGS_OBJECT);
+      const [exists] = await file.exists();
+      if (!exists) {
+        siteSettingsCache = { value: fallback, loadedAt: Date.now() };
+        return fallback;
+      }
+      const [buf] = await file.download();
+      const parsed = JSON.parse(buf.toString("utf-8")) as Partial<SiteSettings>;
+      const wa = normalizeTurkishWhatsappPhone(parsed.whatsappPhone || "") || fallback.whatsappPhone;
+      const merged: SiteSettings = {
+        whatsappPhone: wa,
+        phoneDisplay: parsed.phoneDisplay?.trim() || formatTurkishPhoneDisplay(wa),
+        updatedAt: parsed.updatedAt,
+      };
+      siteSettingsCache = { value: merged, loadedAt: Date.now() };
+      return merged;
+    } catch {
+      return siteSettingsCache?.value ?? fallback;
+    }
+  }
+
+  const publicSettings = await fetchPublicGcsJson<Partial<SiteSettings>>(SITE_SETTINGS_OBJECT);
+  if (publicSettings && publicSettings.whatsappPhone) {
+    const wa = normalizeTurkishWhatsappPhone(publicSettings.whatsappPhone) || fallback.whatsappPhone;
+    const merged: SiteSettings = {
+      whatsappPhone: wa,
+      phoneDisplay: publicSettings.phoneDisplay?.trim() || formatTurkishPhoneDisplay(wa),
+      updatedAt: publicSettings.updatedAt,
+    };
+    siteSettingsCache = { value: merged, loadedAt: Date.now() };
+    return merged;
+  }
+
+  try {
+    if (!fs.existsSync(SITE_SETTINGS_LOCAL)) return fallback;
+    const parsed = JSON.parse(fs.readFileSync(SITE_SETTINGS_LOCAL, "utf-8")) as Partial<SiteSettings>;
+    const wa = normalizeTurkishWhatsappPhone(parsed.whatsappPhone || "") || fallback.whatsappPhone;
+    return {
+      whatsappPhone: wa,
+      phoneDisplay: parsed.phoneDisplay?.trim() || formatTurkishPhoneDisplay(wa),
+      updatedAt: parsed.updatedAt,
+    };
+  } catch {
+    return fallback;
+  }
+}
+
+export async function saveSiteSettings(input: {
+  whatsappPhone: string;
+  phoneDisplay?: string;
+}): Promise<SiteSettings> {
+  const normalized = normalizeTurkishWhatsappPhone(input.whatsappPhone);
+  const next: SiteSettings = {
+    whatsappPhone: normalized,
+    phoneDisplay: input.phoneDisplay?.trim() || formatTurkishPhoneDisplay(normalized),
+    updatedAt: new Date().toISOString(),
+  };
+
+  const task = cmsWriteQueue.catch(() => undefined).then(async () => {
+    const payload = JSON.stringify(next, null, 2);
+    const bucket = initGcs();
+    if (bucket) {
+      await bucket.file(SITE_SETTINGS_OBJECT).save(payload, {
+        resumable: false,
+        contentType: "application/json; charset=utf-8",
+        metadata: { cacheControl: "no-store, max-age=0" },
+      });
+    } else {
+      if (!fs.existsSync(LOCAL_FALLBACK_DIR)) fs.mkdirSync(LOCAL_FALLBACK_DIR, { recursive: true });
+      fs.writeFileSync(SITE_SETTINGS_LOCAL, payload, "utf-8");
+    }
+    siteSettingsCache = { value: next, loadedAt: Date.now() };
+    return next;
+  });
+
+  cmsWriteQueue = task;
+  return task;
+}
+
 export function getStorageInfo() {
   return {
     mode: storageMode,
