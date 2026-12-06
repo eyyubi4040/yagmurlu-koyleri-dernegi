@@ -467,6 +467,64 @@ const server = Bun.serve({
       }
     }
 
+    if (pathname === "/api/admin/members" && req.method === "POST") {
+      const providedPin = req.headers.get("x-admin-pin") || "";
+      if (providedPin !== ADMIN_PIN) {
+        return jsonResponse({ ok: false, message: "Yetkisiz işlem." }, 401);
+      }
+      try {
+        const body = (await req.json()) as {
+          fullName?: string;
+          phone?: string;
+          village?: string;
+          city?: string;
+          email?: string;
+          rolePreference?: string;
+          note?: string;
+        };
+        const fullName = String(body.fullName || "").trim();
+        const phone = String(body.phone || "").trim();
+        const village = String(body.village || "Yağmurlu Büyükoba").trim();
+        const city = String(body.city || "Kırşehir").trim();
+        const email = String(body.email || "").trim();
+        const rolePreference = String(body.rolePreference || "Asil Üye").trim();
+        const note = String(body.note || "").trim();
+
+        if (fullName.length < 3 || phone.length < 7) {
+          return jsonResponse(
+            { ok: false, message: "Üye adı soyadı ve telefon numarası zorunludur." },
+            400
+          );
+        }
+
+        const record = await saveSubmission(
+          "membership",
+          {
+            fullName,
+            phone,
+            village,
+            city,
+            email: email || undefined,
+            rolePreference,
+            note: note || undefined,
+            addedByAdmin: true,
+          },
+          "onaylandi"
+        );
+        return jsonResponse(
+          {
+            ok: true,
+            record,
+            message: `${fullName} mevcut üye listesine kalıcı olarak eklendi.`,
+          },
+          201
+        );
+      } catch (err) {
+        console.error("[ADMIN] Manuel üye ekleme hatası:", err);
+        return jsonResponse({ ok: false, message: "Üye kaydedilemedi." }, 500);
+      }
+    }
+
     if (pathname === "/api/admin/settings" && req.method === "POST") {
       const providedPin = req.headers.get("x-admin-pin") || "";
       if (providedPin !== ADMIN_PIN) {

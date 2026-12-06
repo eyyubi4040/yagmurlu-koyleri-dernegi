@@ -274,13 +274,14 @@ export function generateReferenceCode(prefix: string): string {
 
 export async function saveSubmission(
   type: SubmissionType,
-  payload: Record<string, unknown>
+  payload: Record<string, unknown>,
+  initialStatus: SubmissionRecord["status"] = "yeni"
 ): Promise<SubmissionRecord> {
   const record: SubmissionRecord = {
     id: crypto.randomUUID(),
     referenceCode: generateReferenceCode(PREFIX_MAP[type]),
     type,
-    status: "yeni",
+    status: initialStatus,
     createdAt: new Date().toISOString(),
     payload,
   };
