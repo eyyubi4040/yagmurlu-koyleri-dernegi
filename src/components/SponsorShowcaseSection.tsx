@@ -70,24 +70,44 @@ export function SponsorShowcaseSection() {
               <div className="relative z-10 flex h-full flex-col justify-between gap-6">
                 <div className="flex items-start justify-between gap-4">
                   {sponsor.logoLight ? (
-                    <div>
-                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/20 px-2.5 py-0.5 font-mono text-[10px] font-bold tracking-wider text-amber-200 uppercase">
-                        <Sparkles className="h-3 w-3" aria-hidden="true" />
-                        {sponsor.id === "sp-kirsehir-web-design"
-                          ? "RESMÎ DİJİTAL SPONSOR"
-                          : "ÖNE ÇIKAN ANA SPONSOR"}
-                      </span>
-                      <div className="mt-3 flex h-14 max-w-[260px] items-center justify-start overflow-hidden sm:h-15 sm:max-w-[290px]">
-                        <img
-                          src={sponsor.logoLight}
-                          alt={sponsor.name}
-                          width={260}
-                          height={56}
-                          decoding="async"
-                          className="h-auto max-h-full w-auto max-w-full object-contain object-left drop-shadow-[0_2px_12px_rgba(0,0,0,0.45)]"
-                        />
-                      </div>
-                    </div>
+                    (() => {
+                      const hasDedicatedLightLogo = Boolean(
+                        sponsor.logoDark && sponsor.logoLight !== sponsor.logoDark
+                      );
+                      return (
+                        <div>
+                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/20 px-2.5 py-0.5 font-mono text-[10px] font-bold tracking-wider text-amber-200 uppercase">
+                            <Sparkles className="h-3 w-3" aria-hidden="true" />
+                            {sponsor.id === "sp-kirsehir-web-design"
+                              ? "RESMÎ DİJİTAL SPONSOR"
+                              : "ÖNE ÇIKAN ANA SPONSOR"}
+                          </span>
+                          {hasDedicatedLightLogo ? (
+                            <div className="mt-3 flex h-14 max-w-[260px] items-center justify-start overflow-hidden sm:h-15 sm:max-w-[290px]">
+                              <img
+                                src={sponsor.logoLight}
+                                alt={sponsor.name}
+                                width={260}
+                                height={56}
+                                decoding="async"
+                                className="h-auto max-h-full w-auto max-w-full object-contain object-left drop-shadow-[0_2px_12px_rgba(0,0,0,0.45)]"
+                              />
+                            </div>
+                          ) : (
+                            <div className="mt-3 inline-flex h-15 max-w-[260px] items-center justify-center overflow-hidden rounded-2xl bg-white/95 px-4 py-2.5 shadow-[0_10px_28px_rgba(0,0,0,0.32)] ring-1 ring-white/50 sm:h-16 sm:max-w-[290px]">
+                              <img
+                                src={sponsor.logoDark || sponsor.logoLight}
+                                alt={sponsor.name}
+                                width={240}
+                                height={48}
+                                decoding="async"
+                                className="h-auto max-h-full w-auto max-w-full object-contain"
+                              />
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })()
                   ) : (
                     <div className="flex items-center gap-3.5">
                       <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-white/20 bg-white/12 font-mono text-lg font-extrabold tracking-tight text-white backdrop-blur-md">
