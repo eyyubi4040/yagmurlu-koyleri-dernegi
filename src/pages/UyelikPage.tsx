@@ -23,6 +23,8 @@ export function UyelikPage() {
   const [error, setError] = useState("");
   const [receipt, setReceipt] = useState<{
     referenceCode: string;
+    fullName?: string;
+    city?: string;
     createdAt: string;
     message: string;
   } | null>(null);
@@ -49,6 +51,8 @@ export function UyelikPage() {
       const res = await postJson<{
         ok: boolean;
         referenceCode: string;
+        fullName?: string;
+        city?: string;
         createdAt: string;
         message: string;
       }>("/api/membership", {
@@ -144,7 +148,9 @@ export function UyelikPage() {
                   </div>
                   <div>
                     <dt className="font-mono text-[11px] text-slate-500 uppercase">Ad Soyad</dt>
-                    <dd className="mt-1 text-base font-semibold text-slate-900">{fullName}</dd>
+                    <dd className="mt-1 text-base font-semibold text-slate-900">
+                      {receipt.fullName || fullName}
+                    </dd>
                   </div>
                   <div>
                     <dt className="font-mono text-[11px] text-slate-500 uppercase">Bağlı Köy</dt>
@@ -154,7 +160,9 @@ export function UyelikPage() {
                     <dt className="font-mono text-[11px] text-slate-500 uppercase">
                       İkamet Şehri
                     </dt>
-                    <dd className="mt-1 text-sm font-medium text-slate-800">{city}</dd>
+                    <dd className="mt-1 text-sm font-medium text-slate-800">
+                      {receipt.city || city}
+                    </dd>
                   </div>
                 </dl>
 

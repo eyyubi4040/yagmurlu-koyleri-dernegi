@@ -345,11 +345,49 @@ function generateNextMemberNo(existing: SubmissionRecord[]): { memberNo: string;
   return { memberNo: candidate, memberSeq: seq };
 }
 
+function toTitleWordTr(word: string): string {
+  if (!word) return "";
+  const lower = word.toLocaleLowerCase("tr-TR");
+  return lower.charAt(0).toLocaleUpperCase("tr-TR") + lower.slice(1);
+}
+
+export function formatTurkishMemberName(raw: string): string {
+  const cleaned = raw.trim().replace(/\s+/g, " ");
+  if (!cleaned) return "";
+
+  // Preserve optional disambiguation suffix after " - " or "(" (e.g. "Ahmet Yılmaz - Hasan oğlu")
+  const suffixMatch = cleaned.match(/^(.+?)(\s+-\s+.+|\s+\(.+\))$/);
+  const mainPart = (suffixMatch ? suffixMatch[1] : cleaned).trim();
+  const suffixPart = suffixMatch ? suffixMatch[2] : "";
+
+  const words = mainPart.split(" ").filter(Boolean);
+  let formattedMain = mainPart;
+  if (words.length === 1) {
+    formattedMain = toTitleWordTr(words[0]);
+  } else if (words.length >= 2) {
+    const firstNames = words.slice(0, -1).map(toTitleWordTr);
+    const surname = words[words.length - 1].toLocaleUpperCase("tr-TR");
+    formattedMain = [...firstNames, surname].join(" ");
+  }
+
+  if (!suffixPart) return formattedMain;
+  const formattedSuffix = suffixPart.replace(/[A-Za-zÇĞİIÖŞÜçğıiöşü]+/g, (w) => toTitleWordTr(w));
+  return `${formattedMain}${formattedSuffix}`;
+}
+
+export function formatTurkishCity(raw: string): string {
+  const cleaned = raw.trim().replace(/\s+/g, " ");
+  if (!cleaned) return "";
+  return cleaned.replace(/[A-Za-zÇĞİIÖŞÜçğıiöşü]+/g, (w) => toTitleWordTr(w));
+}
+
 export async function registerMembership(
   payload: Record<string, unknown>,
   initialStatus: SubmissionRecord["status"] = "yeni"
 ): Promise<SubmissionRecord> {
-  const newNameKey = normalizeMemberText(String(payload.fullName || ""));
+  const formattedFullName = formatTurkishMemberName(String(payload.fullName || ""));
+  const formattedCity = formatTurkishCity(String(payload.city || ""));
+  const newNameKey = normalizeMemberText(formattedFullName);
   const newVillageKey = normalizeMemberText(String(payload.village || ""));
   const newPhoneKey = normalizeMemberPhoneKey(String(payload.phone || ""));
 
@@ -384,7 +422,7 @@ export async function registerMembership(
         throw new DuplicateMembershipError(
           "name_village",
           code,
-          `Bu ad soyad ve köy bilgisiyle kayıtlı bir üyemiz zaten bulunuyor (Üye No: ${code}). Aynı isimde farklı bir hemşehrimizseniz lütfen ikinci adınızı veya baba adınızı ekleyerek (örn: Ahmet Yılmaz - Hasan oğlu) tekrar deneyiniz.`
+          `Bu ad soyad ve köy bilgisiyle kayıtlı bir üyemiz zaten bulunuyor (Üye No: ${code}). Aynı isimde farklı bir hemşehrimizseniz lütfen ikinci adınızı veya baba adınızı ekleyerek (örn: Ahmet YILMAZ - Hasan Oğlu) tekrar deneyiniz.`
         );
       }
     }
@@ -398,6 +436,8 @@ export async function registerMembership(
       createdAt: new Date().toISOString(),
       payload: {
         ...payload,
+        fullName: formattedFullName,
+        ...(formattedCity ? { city: formattedCity } : {}),
         memberNo,
         memberSeq,
       },

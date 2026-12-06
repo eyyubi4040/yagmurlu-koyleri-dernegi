@@ -516,7 +516,7 @@ const server = Bun.serve({
           {
             ok: true,
             record,
-            message: `${fullName} (${record.referenceCode}) mevcut üye listesine kalıcı olarak eklendi.`,
+            message: `${String(record.payload.fullName || fullName)} (${record.referenceCode}) mevcut üye listesine kalıcı olarak eklendi.`,
           },
           201
         );
@@ -751,6 +751,8 @@ const server = Bun.serve({
             ok: true,
             referenceCode: record.referenceCode,
             memberNo: record.referenceCode,
+            fullName: String(record.payload.fullName || parsed.data.fullName),
+            city: String(record.payload.city || parsed.data.city),
             createdAt: record.createdAt,
             message:
               "Üyelik ön başvurunuz başarıyla kaydedildi. Yönetim kurulumuz onay sonrası üyeliğinizi aktif hale getirecektir.",
