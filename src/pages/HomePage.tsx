@@ -147,15 +147,20 @@ export function HomePage() {
       <SponsorShowcaseSection />
 
       {/* 8. ŞEFFAFLIK, TOPLUMSAL ETKİ & DOĞRULANMIŞ IBAN BANDI */}
-      <section className="relative overflow-hidden bg-[#0C161F] py-16 text-white sm:py-24">
+      <section className="relative overflow-hidden bg-[#08131D] py-16 text-white sm:py-24">
         <img
-          src={ASSETS.havzaVadiBahar}
+          src={ASSETS.droneBuyukobaVadi}
           alt=""
           aria-hidden="true"
           loading="lazy"
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-14 mix-blend-luminosity"
+          decoding="async"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-35"
         />
-        <div className="bg-topography-dark pointer-events-none absolute inset-0 opacity-60" />
+        <div
+          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#08131D]/82 via-[#08131D]/62 to-[#08131D]/88"
+          aria-hidden="true"
+        />
+        <div className="bg-topography-dark pointer-events-none absolute inset-0 opacity-35" />
         <div
           className="pointer-events-none absolute top-0 left-1/3 h-80 w-80 rounded-full bg-[#00AEEF]/14 blur-3xl"
           aria-hidden="true"
