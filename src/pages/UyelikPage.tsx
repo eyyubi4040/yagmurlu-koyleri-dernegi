@@ -295,7 +295,7 @@ export function UyelikPage() {
                       htmlFor="mem-city"
                       className="block text-sm font-semibold text-slate-900"
                     >
-                      Yaşadığınız Şehir / Ülke{" "}
+                      Yaşadığınız Şehir ve Ülke{" "}
                       <span aria-hidden="true" className="text-red-600">
                         *
                       </span>

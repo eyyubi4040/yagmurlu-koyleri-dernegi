@@ -1637,7 +1637,7 @@ export function AdminPage() {
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-slate-700">
-                      Yaşadığı Şehir / Ülke
+                      Yaşadığı Şehir ve Ülke
                     </label>
                     <input
                       type="text"
