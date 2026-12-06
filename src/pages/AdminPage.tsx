@@ -852,6 +852,17 @@ export function AdminPage() {
   const approvedMembersCount = memberships.filter((m) => m.status === "onaylandi").length;
   const newMembersCount = memberships.filter((m) => (m.status || "yeni") === "yeni").length;
   const reviewingMembersCount = memberships.filter((m) => m.status === "inceleniyor").length;
+
+  const newPledgesCount = (overview?.pledges || []).filter(
+    (p) => (p.status || "yeni") === "yeni"
+  ).length;
+  const newSponsorInquiriesCount = (overview?.sponsorInquiries || []).filter(
+    (s) => (s.status || "yeni") === "yeni"
+  ).length;
+  const newContactsCount = (overview?.contacts || []).filter(
+    (c) => (c.status || "yeni") === "yeni"
+  ).length;
+  const newBasvurularCount = newPledgesCount + newSponsorInquiriesCount + newContactsCount;
   const normalizedMemberSearch = memberSearch.trim().toLocaleLowerCase("tr-TR");
   const filteredMembers = memberships.filter((m) => {
     const st = (m.status || "yeni") as SubmissionStatus;
@@ -966,7 +977,7 @@ export function AdminPage() {
           </div>
         )}
 
-        {/* Clean Single-Row 6-Tab Bar (Desktop Single Row) */}
+        {/* Clean Single-Row 6-Tab Bar (Desktop Single Row + Vivid Pending Alerts) */}
         <div className="mx-auto mt-6 max-w-7xl px-4 sm:px-6">
           <div className="flex flex-wrap gap-2 lg:flex-nowrap lg:items-center" role="tablist">
             {[
@@ -975,35 +986,35 @@ export function AdminPage() {
                 label: "Mevcut Üyeler",
                 icon: Users,
                 badge: memberships.length,
-                highlight: newMembersCount > 0,
+                pendingCount: newMembersCount,
               },
               {
                 id: "vefat-dugun" as const,
                 label: "Vefat & Düğün",
                 icon: Clock,
                 badge: pendingSpecialDays.length,
-                highlight: pendingSpecialDays.length > 0,
+                pendingCount: pendingSpecialDays.length,
               },
               {
                 id: "burslar" as const,
                 label: "Burs Başvuruları",
                 icon: GraduationCap,
                 badge: scholarships.length,
-                highlight: newScholarshipsCount > 0,
+                pendingCount: newScholarshipsCount,
               },
               {
                 id: "sponsorlar" as const,
                 label: "Sponsor Yönetimi",
                 icon: Award,
                 badge: overview?.sponsors.length || 0,
-                highlight: false,
+                pendingCount: 0,
               },
               {
                 id: "duyurular" as const,
                 label: "Duyuru Yönetimi",
                 icon: Megaphone,
                 badge: overview?.announcements.length || 0,
-                highlight: false,
+                pendingCount: 0,
               },
               {
                 id: "basvurular" as const,
@@ -1013,11 +1024,12 @@ export function AdminPage() {
                   (overview?.pledges.length || 0) +
                   (overview?.sponsorInquiries.length || 0) +
                   (overview?.contacts.length || 0),
-                highlight: false,
+                pendingCount: newBasvurularCount,
               },
             ].map((tab) => {
               const Icon = tab.icon;
               const active = activeTab === tab.id;
+              const hasNew = tab.pendingCount > 0;
               return (
                 <button
                   key={tab.id}
@@ -1028,21 +1040,31 @@ export function AdminPage() {
                   className={`inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-full px-3.5 text-xs font-semibold whitespace-nowrap transition-all lg:flex-1 xl:gap-2 xl:px-4 xl:text-[13px] ${
                     active
                       ? "bg-[#00AEEF] text-slate-950 shadow-md"
-                      : "border border-white/15 bg-white/8 text-slate-200 hover:bg-white/15"
+                      : hasNew
+                        ? "border border-amber-400/80 bg-gradient-to-r from-amber-500/30 to-orange-500/25 text-amber-100 shadow-[0_0_22px_rgba(245,158,11,0.32)] hover:from-amber-500/40 hover:to-orange-500/35"
+                        : "border border-white/15 bg-white/8 text-slate-200 hover:bg-white/15"
                   }`}
                 >
+                  {hasNew && (
+                    <span
+                      aria-hidden="true"
+                      className={`h-2 w-2 shrink-0 animate-pulse rounded-full ${
+                        active ? "bg-amber-950" : "bg-amber-400"
+                      }`}
+                    />
+                  )}
                   <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>{tab.label}</span>
                   <span
                     className={`rounded-full px-2 py-0.5 font-mono text-[11px] font-bold ${
-                      active
-                        ? "bg-slate-950/15 text-slate-950"
-                        : tab.highlight
-                          ? "bg-amber-400 text-slate-950"
+                      hasNew
+                        ? "bg-amber-400 text-slate-950 shadow-sm"
+                        : active
+                          ? "bg-slate-950/15 text-slate-950"
                           : "bg-white/15 text-white"
                     }`}
                   >
-                    {tab.badge}
+                    {hasNew ? `+${tab.pendingCount}` : tab.badge}
                   </span>
                 </button>
               );
@@ -2723,31 +2745,63 @@ export function AdminPage() {
                   Sponsorluk Talepleri ({overview?.sponsorInquiries.length || 0})
                 </h3>
                 <div className="mt-3 space-y-2.5 text-xs">
-                  {overview?.sponsorInquiries.map((s) => (
-                    <div key={s.id} className="rounded-xl bg-[#FAF9F6] p-3">
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <p className="font-semibold text-slate-900">
-                            {String(s.payload.companyName || "")}
-                          </p>
-                          <p className="text-slate-600">
-                            {String(s.payload.contactName || "")} • {String(s.payload.phone || "")}
-                          </p>
-                          <p className="text-slate-500">
-                            {String(s.payload.sector || "")} • {String(s.payload.packageId || "")}
-                          </p>
+                  {overview?.sponsorInquiries.map((s) => {
+                    const isNew = (s.status || "yeni") === "yeni";
+                    return (
+                      <div
+                        key={s.id}
+                        className={`rounded-xl p-3 ${
+                          isNew
+                            ? "border border-amber-300 bg-amber-50/70"
+                            : "bg-[#FAF9F6]"
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <div className="flex items-center gap-1.5">
+                              <p className="font-semibold text-slate-900">
+                                {String(s.payload.companyName || "")}
+                              </p>
+                              {isNew && (
+                                <span className="rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-bold text-slate-950">
+                                  Yeni
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-slate-600">
+                              {String(s.payload.contactName || "")} • {String(s.payload.phone || "")}
+                            </p>
+                            <p className="text-slate-500">
+                              {String(s.payload.sector || "")} • {String(s.payload.packageId || "")}
+                            </p>
+                          </div>
+                          <div className="flex shrink-0 items-center gap-1">
+                            {isNew && (
+                              <button
+                                type="button"
+                                disabled={subBusyId === s.id}
+                                onClick={() =>
+                                  void handleUpdateSubmissionStatus("sponsor", s.id, "onaylandi")
+                                }
+                                className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+                              >
+                                <CheckCircle2 className="h-3 w-3" />
+                                Okundu
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => void handleDeleteSubmission("sponsor", s.id)}
+                              aria-label="Sponsorluk talebini sil"
+                              className="rounded-full p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => void handleDeleteSubmission("sponsor", s.id)}
-                          aria-label="Sponsorluk talebini sil"
-                          className="rounded-full p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                   {!overview?.sponsorInquiries.length && <p className="text-slate-500">Kayıt yok.</p>}
                 </div>
               </div>
@@ -2757,31 +2811,63 @@ export function AdminPage() {
                   İletişim Mesajları ({overview?.contacts.length || 0})
                 </h3>
                 <div className="mt-3 space-y-2.5 text-xs">
-                  {overview?.contacts.map((c) => (
-                    <div key={c.id} className="rounded-xl bg-[#FAF9F6] p-3">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <p className="font-semibold text-slate-900">
-                            {String(c.payload.fullName || "")}
-                          </p>
-                          <p className="font-mono text-[11px] text-slate-500">
-                            {String(c.payload.phone || "")}
-                          </p>
-                          <p className="mt-1 whitespace-pre-line text-slate-700">
-                            {String(c.payload.message || "")}
-                          </p>
+                  {overview?.contacts.map((c) => {
+                    const isNew = (c.status || "yeni") === "yeni";
+                    return (
+                      <div
+                        key={c.id}
+                        className={`rounded-xl p-3 ${
+                          isNew
+                            ? "border border-amber-300 bg-amber-50/70"
+                            : "bg-[#FAF9F6]"
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5">
+                              <p className="font-semibold text-slate-900">
+                                {String(c.payload.fullName || "")}
+                              </p>
+                              {isNew && (
+                                <span className="rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-bold text-slate-950">
+                                  Yeni
+                                </span>
+                              )}
+                            </div>
+                            <p className="font-mono text-[11px] text-slate-500">
+                              {String(c.payload.phone || "")}
+                            </p>
+                            <p className="mt-1 whitespace-pre-line text-slate-700">
+                              {String(c.payload.message || "")}
+                            </p>
+                          </div>
+                          <div className="flex shrink-0 items-center gap-1">
+                            {isNew && (
+                              <button
+                                type="button"
+                                disabled={subBusyId === c.id}
+                                onClick={() =>
+                                  void handleUpdateSubmissionStatus("contact", c.id, "onaylandi")
+                                }
+                                className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+                              >
+                                <CheckCircle2 className="h-3 w-3" />
+                                Okundu
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => void handleDeleteSubmission("contact", c.id)}
+                              aria-label="İletişim mesajını sil"
+                              className="shrink-0 rounded-full p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => void handleDeleteSubmission("contact", c.id)}
-                          aria-label="İletişim mesajını sil"
-                          className="shrink-0 rounded-full p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                   {!overview?.contacts.length && <p className="text-slate-500">Kayıt yok.</p>}
                 </div>
               </div>
