@@ -67,7 +67,7 @@ const membershipSchema = z.object({
   phone: z.string().trim().min(10, "Geçerli bir telefon numarası giriniz.").max(20),
   email: z.string().trim().email("Geçerli bir e-posta adresi giriniz.").optional().or(z.literal("")),
   village: z.string().trim().min(2, "Lütfen bağlı olduğunuz köyü seçiniz."),
-  city: z.string().trim().min(2, "İkamet ettiğiniz şehri belirtiniz.").max(60),
+  city: z.string().trim().min(2, "Yaşadığınız şehir veya ülkeyi belirtiniz.").max(80),
   rolePreference: z.string().trim().max(60).optional().default("Dernek Üyesi"),
   note: z.string().trim().max(500).optional().default(""),
   website: z.string().max(0).optional(), // Honeypot spam protection

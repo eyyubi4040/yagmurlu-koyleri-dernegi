@@ -42,7 +42,7 @@ export function UyelikPage() {
       return;
     }
     if (city.trim().length < 2) {
-      setError("Lütfen yaşadığınız şehri yazınız.");
+      setError("Lütfen yaşadığınız şehir veya ülkeyi yazınız.");
       return;
     }
 
@@ -158,7 +158,7 @@ export function UyelikPage() {
                   </div>
                   <div>
                     <dt className="font-mono text-[11px] text-slate-500 uppercase">
-                      İkamet Şehri
+                      Şehir / Ülke
                     </dt>
                     <dd className="mt-1 text-sm font-medium text-slate-800">
                       {receipt.city || city}
@@ -295,7 +295,7 @@ export function UyelikPage() {
                       htmlFor="mem-city"
                       className="block text-sm font-semibold text-slate-900"
                     >
-                      Yaşadığınız Şehir{" "}
+                      Yaşadığınız Şehir / Ülke{" "}
                       <span aria-hidden="true" className="text-red-600">
                         *
                       </span>
@@ -308,7 +308,7 @@ export function UyelikPage() {
                       required
                       value={city}
                       onChange={(e) => setCity(e.target.value)}
-                      placeholder="Kırşehir / Ankara / İstanbul..."
+                      placeholder="Kırşehir / Ankara / Almanya..."
                       className="mt-1.5 min-h-[52px] w-full rounded-xl border border-slate-300 bg-[#FAF9F6] px-4 text-base text-slate-900 focus:border-[#0284C7] focus:bg-white focus:outline-none"
                     />
                   </div>

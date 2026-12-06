@@ -621,7 +621,7 @@ export function AdminPage() {
   const exportMembersCsv = () => {
     if (!overview) return;
     const rows = [
-      ["Üye No", "Kayıt Tarihi", "Durum", "Ad Soyad", "Telefon", "Köy", "Şehir", "Rol", "E-posta"],
+      ["Üye No", "Kayıt Tarihi", "Durum", "Ad Soyad", "Telefon", "Köy", "Şehir / Ülke", "Rol", "E-posta"],
       ...overview.memberships.map((m) => {
         const st = (m.status || "yeni") as SubmissionStatus;
         return [
@@ -1637,13 +1637,13 @@ export function AdminPage() {
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-slate-700">
-                      İkamet Şehri
+                      Yaşadığı Şehir / Ülke
                     </label>
                     <input
                       type="text"
                       value={memCity}
                       onChange={(e) => setMemCity(e.target.value)}
-                      placeholder="Kırşehir / Ankara / İstanbul"
+                      placeholder="Kırşehir / Ankara / Almanya..."
                       className="mt-1.5 min-h-[44px] w-full rounded-xl border border-slate-300 bg-[#FAF9F6] px-3.5 text-sm text-slate-900"
                     />
                   </div>
@@ -1704,7 +1704,7 @@ export function AdminPage() {
                   type="search"
                   value={memberSearch}
                   onChange={(e) => setMemberSearch(e.target.value)}
-                  placeholder="Ad soyad, telefon, şehir veya referans kodu ara..."
+                  placeholder="Ad soyad, telefon, şehir/ülke veya üye no ara..."
                   className="min-h-[42px] w-full rounded-xl border border-slate-200 bg-[#FAF9F6] pr-4 pl-10 text-sm text-slate-900 focus:border-[#0284C7] focus:outline-none"
                 />
               </div>
@@ -1777,7 +1777,7 @@ export function AdminPage() {
                       <th className="px-4 py-3">Üye No &amp; Kayıt Tarihi</th>
                       <th className="px-4 py-3">Ad Soyad</th>
                       <th className="px-4 py-3">Telefon</th>
-                      <th className="px-4 py-3">Köy / Şehir</th>
+                      <th className="px-4 py-3">Köy / Şehir-Ülke</th>
                       <th className="px-4 py-3">Durum</th>
                       <th className="px-4 py-3">İşlemler</th>
                     </tr>
