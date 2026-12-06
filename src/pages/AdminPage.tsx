@@ -158,6 +158,10 @@ export function AdminPage() {
   const [memEmail, setMemEmail] = useState("");
   const [memRole, setMemRole] = useState("Dernek Üyesi");
   const [memBusy, setMemBusy] = useState(false);
+  const [deleteMemberTarget, setDeleteMemberTarget] = useState<AdminSubmission | null>(null);
+  const [deleteMemberPin, setDeleteMemberPin] = useState("");
+  const [deleteMemberError, setDeleteMemberError] = useState("");
+  const [deleteMemberBusy, setDeleteMemberBusy] = useState(false);
   const [subBusyId, setSubBusyId] = useState<string | null>(null);
 
   const showToast = (msg: string) => {
@@ -533,6 +537,50 @@ export function AdminPage() {
     a.download = `yagmurlu-bagis-bildirimleri-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
+  };
+
+  const handleConfirmDeleteMember = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!deleteMemberTarget) return;
+    const enteredPin = deleteMemberPin.trim();
+    if (!enteredPin) {
+      setDeleteMemberError("Lütfen yönetim paneli şifresini (PIN) giriniz.");
+      return;
+    }
+
+    setDeleteMemberBusy(true);
+    setDeleteMemberError("");
+    try {
+      const res = await fetch(
+        `/api/admin/submissions/membership/${encodeURIComponent(deleteMemberTarget.id)}`,
+        {
+          method: "DELETE",
+          headers: { "x-admin-pin": enteredPin },
+        }
+      );
+      const json = await res.json();
+      if (res.status === 401) {
+        setDeleteMemberError("Panel şifresi (PIN) hatalı. Üye silinmedi.");
+        return;
+      }
+      if (!res.ok) {
+        setDeleteMemberError(json?.message || "Üye kaydı silinemedi.");
+        return;
+      }
+      const deletedName = String(deleteMemberTarget.payload.fullName || "Üye");
+      const deletedCode = String(
+        deleteMemberTarget.payload.memberNo || deleteMemberTarget.referenceCode
+      );
+      setDeleteMemberTarget(null);
+      setDeleteMemberPin("");
+      showToast(`${deletedName} (${deletedCode}) kaydı şifre onayıyla kalıcı olarak silindi.`);
+      await loadOverview(pin);
+      void refreshSiteData();
+    } catch (err: unknown) {
+      setDeleteMemberError(err instanceof Error ? err.message : "Bir hata oluştu.");
+    } finally {
+      setDeleteMemberBusy(false);
+    }
   };
 
   const handleAddMember = async (e: React.FormEvent) => {
@@ -1838,7 +1886,11 @@ export function AdminPage() {
                               <button
                                 type="button"
                                 disabled={busy}
-                                onClick={() => void handleDeleteSubmission("membership", m.id)}
+                                onClick={() => {
+                                  setDeleteMemberTarget(m);
+                                  setDeleteMemberPin("");
+                                  setDeleteMemberError("");
+                                }}
                                 className="inline-flex items-center gap-1 rounded-full bg-red-50 px-3 py-1 text-xs font-semibold text-red-700 hover:bg-red-600 hover:text-white disabled:opacity-50"
                               >
                                 <Trash2 className="h-3 w-3" />
@@ -2411,6 +2463,118 @@ export function AdminPage() {
           </div>
         )}
       </div>
+
+      {/* PIN-Protected Member Delete Confirmation Dialog */}
+      {deleteMemberTarget && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-member-dialog-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-sm"
+          onClick={() => {
+            if (!deleteMemberBusy) setDeleteMemberTarget(null);
+          }}
+        >
+          <div
+            className="w-full max-w-md rounded-3xl border border-red-200 bg-white p-6 shadow-2xl sm:p-7"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start gap-3.5">
+              <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-red-100 text-red-700">
+                <AlertTriangle className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <p className="font-mono text-[11px] font-bold tracking-wider text-red-600 uppercase">
+                  ŞİFRE ONAYLI SİLME İŞLEMİ
+                </p>
+                <h3
+                  id="delete-member-dialog-title"
+                  className="font-editorial mt-0.5 text-xl font-bold text-slate-950"
+                >
+                  Üye Kaydını Kalıcı Olarak Sil
+                </h3>
+              </div>
+            </div>
+
+            <div className="mt-4 rounded-2xl border border-slate-200 bg-[#FAF9F6] p-4 text-sm">
+              <p className="font-semibold text-slate-950">
+                {String(deleteMemberTarget.payload.fullName || "")}
+              </p>
+              <p className="mt-0.5 font-mono text-xs text-[#0369A1]">
+                {String(
+                  deleteMemberTarget.payload.memberNo || deleteMemberTarget.referenceCode
+                )}
+              </p>
+              <p className="mt-1 text-xs text-slate-600">
+                {String(deleteMemberTarget.payload.village || "—")} •{" "}
+                {String(deleteMemberTarget.payload.phone || "—")}
+              </p>
+            </div>
+
+            <p className="mt-4 text-xs leading-relaxed text-slate-600">
+              Yanlışlıkla silmeyi önlemek için lütfen yönetim paneli şifresini (PIN) tekrar giriniz.
+              Bu işlem geri alınamaz.
+            </p>
+
+            <form onSubmit={handleConfirmDeleteMember} className="mt-4 space-y-4">
+              <div>
+                <label
+                  htmlFor="delete-member-pin"
+                  className="block text-xs font-semibold text-slate-700"
+                >
+                  Yönetim Paneli Şifresi (PIN) *
+                </label>
+                <input
+                  id="delete-member-pin"
+                  type="password"
+                  inputMode="numeric"
+                  required
+                  autoFocus
+                  value={deleteMemberPin}
+                  onChange={(e) => {
+                    setDeleteMemberPin(e.target.value);
+                    if (deleteMemberError) setDeleteMemberError("");
+                  }}
+                  placeholder="Panel şifresini giriniz"
+                  className="mt-1.5 min-h-[46px] w-full rounded-xl border border-slate-300 bg-white px-4 text-center font-mono text-base tracking-[0.2em] text-slate-950 focus:border-red-500 focus:outline-none"
+                />
+              </div>
+
+              {deleteMemberError && (
+                <p
+                  role="alert"
+                  className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-semibold text-red-700"
+                >
+                  {deleteMemberError}
+                </p>
+              )}
+
+              <div className="flex items-center justify-end gap-2.5 pt-1">
+                <button
+                  type="button"
+                  disabled={deleteMemberBusy}
+                  onClick={() => setDeleteMemberTarget(null)}
+                  className="inline-flex min-h-[42px] items-center rounded-full border border-slate-300 px-5 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50"
+                >
+                  Vazgeç
+                </button>
+                <button
+                  type="submit"
+                  disabled={deleteMemberBusy || !deleteMemberPin.trim()}
+                  className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full bg-red-600 px-5 text-xs font-bold text-white shadow-sm transition-colors hover:bg-red-700 disabled:opacity-50"
+                >
+                  {deleteMemberBusy ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Trash2 className="h-3.5 w-3.5" />
+                  )}
+                  Şifre ile Kalıcı Sil
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
