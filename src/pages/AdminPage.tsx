@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
   Award,
@@ -21,10 +21,13 @@ import {
   Trash2,
   UserPlus,
   Users,
+  Volume2,
+  VolumeX,
   XCircle,
 } from "lucide-react";
 import { useSiteData } from "@/context/SiteDataContext";
 import { formatTurkishDate } from "@/lib/api";
+import { playNotificationChime, unlockNotificationAudio } from "@/lib/notificationSound";
 import type { Announcement, SpecialDayPost, SponsorItem } from "@/lib/types";
 import { BrandLogo } from "@/components/BrandLogo";
 import { SpecialDayCard } from "@/components/SpecialDayCard";
@@ -95,6 +98,21 @@ interface AdminOverview {
 type AdminTab = "vefat-dugun" | "uyeler" | "burslar" | "sponsorlar" | "duyurular" | "basvurular";
 
 const PIN_SESSION_KEY = "ykd_admin_pin";
+const SOUND_PREF_KEY = "ykd_admin_sound_enabled";
+const POLL_INTERVAL_MS = 12_000;
+
+function collectTrackedNotificationIds(ov: AdminOverview): Set<string> {
+  const ids = new Set<string>();
+  for (const m of ov.memberships || []) ids.add(`mem:${m.id}`);
+  for (const s of ov.specialDays || []) {
+    if (s.status === "pending") ids.add(`sd:${s.id}`);
+  }
+  for (const sc of ov.scholarships || []) ids.add(`sch:${sc.id}`);
+  for (const p of ov.pledges || []) ids.add(`plg:${p.id}`);
+  for (const sp of ov.sponsorInquiries || []) ids.add(`spi:${sp.id}`);
+  for (const c of ov.contacts || []) ids.add(`cnt:${c.id}`);
+  return ids;
+}
 
 export function AdminPage() {
   const { data: siteData, refresh: refreshSiteData } = useSiteData();
@@ -163,37 +181,128 @@ export function AdminPage() {
   const [deleteMemberError, setDeleteMemberError] = useState("");
   const [deleteMemberBusy, setDeleteMemberBusy] = useState(false);
   const [subBusyId, setSubBusyId] = useState<string | null>(null);
+  const [soundEnabled, setSoundEnabled] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem(SOUND_PREF_KEY);
+      return saved === null ? true : saved === "1";
+    } catch {
+      return true;
+    }
+  });
+  const soundEnabledRef = useRef(soundEnabled);
+  soundEnabledRef.current = soundEnabled;
+  const knownNotifIdsRef = useRef<Set<string> | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
 
-  const showToast = (msg: string) => {
+  const showToast = (msg: string, durationMs = 4500) => {
     setToast(msg);
-    window.setTimeout(() => setToast(""), 4500);
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => setToast(""), durationMs);
   };
 
-  const loadOverview = async (pinToUse: string) => {
-    setAuthError("");
-    setLoading(true);
+  const toggleSound = () => {
+    unlockNotificationAudio();
+    setSoundEnabled((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(SOUND_PREF_KEY, next ? "1" : "0");
+      } catch {}
+      if (next) {
+        playNotificationChime();
+        showToast("Bildirim sesi açıldı. Yeni kayıt geldiğinde anında sesli uyarı alacaksınız.");
+      } else {
+        showToast("Bildirim sesi sessize alındı.");
+      }
+      return next;
+    });
+  };
+
+  const loadOverview = async (pinToUse: string, options?: { silent?: boolean }) => {
+    const silent = Boolean(options?.silent);
+    if (!silent) {
+      setAuthError("");
+      setLoading(true);
+    }
     try {
       const res = await fetch("/api/admin/overview", {
         headers: { "x-admin-pin": pinToUse.trim() },
       });
       const json = await res.json();
       if (!res.ok) {
-        sessionStorage.removeItem(PIN_SESSION_KEY);
-        setUnlocked(false);
-        throw new Error(json?.message || "PIN kodu hatalı.");
+        if (!silent) {
+          sessionStorage.removeItem(PIN_SESSION_KEY);
+          setUnlocked(false);
+          throw new Error(json?.message || "PIN kodu hatalı.");
+        }
+        return;
       }
       sessionStorage.setItem(PIN_SESSION_KEY, pinToUse.trim());
       const parsedOverview = json as AdminOverview;
+
+      // Detect brand-new incoming notifications on background polling
+      const nextIds = collectTrackedNotificationIds(parsedOverview);
+      if (silent && knownNotifIdsRef.current) {
+        const prevIds = knownNotifIdsRef.current;
+        const arrivals: string[] = [];
+
+        const newMembers = (parsedOverview.memberships || []).filter(
+          (m) => !prevIds.has(`mem:${m.id}`)
+        );
+        if (newMembers.length > 0) arrivals.push(`${newMembers.length} yeni üyelik`);
+
+        const newPendingSd = (parsedOverview.specialDays || []).filter(
+          (s) => s.status === "pending" && !prevIds.has(`sd:${s.id}`)
+        );
+        if (newPendingSd.length > 0) arrivals.push(`${newPendingSd.length} vefat/düğün onayı`);
+
+        const newSch = (parsedOverview.scholarships || []).filter(
+          (s) => !prevIds.has(`sch:${s.id}`)
+        );
+        if (newSch.length > 0) arrivals.push(`${newSch.length} burs başvurusu`);
+
+        const newPledges = (parsedOverview.pledges || []).filter(
+          (p) => !prevIds.has(`plg:${p.id}`)
+        );
+        if (newPledges.length > 0) arrivals.push(`${newPledges.length} bağış bildirimi`);
+
+        const newSpInq = (parsedOverview.sponsorInquiries || []).filter(
+          (s) => !prevIds.has(`spi:${s.id}`)
+        );
+        if (newSpInq.length > 0) arrivals.push(`${newSpInq.length} sponsorluk talebi`);
+
+        const newContacts = (parsedOverview.contacts || []).filter(
+          (c) => !prevIds.has(`cnt:${c.id}`)
+        );
+        if (newContacts.length > 0) arrivals.push(`${newContacts.length} iletişim mesajı`);
+
+        if (arrivals.length > 0) {
+          if (soundEnabledRef.current) {
+            playNotificationChime();
+          }
+          showToast(`Yeni bildirim geldi: ${arrivals.join(", ")}`, 8500);
+          const originalTitle = document.title;
+          document.title = `(${arrivals.length} Yeni!) Yönetim Paneli`;
+          window.setTimeout(() => {
+            if (document.title.includes("Yeni!")) {
+              document.title = originalTitle;
+            }
+          }, 10_000);
+        }
+      }
+      knownNotifIdsRef.current = nextIds;
+
       setOverview(parsedOverview);
-      if (parsedOverview.siteSettings) {
+      if (!silent && parsedOverview.siteSettings) {
         setWaPhoneInput(parsedOverview.siteSettings.whatsappPhone || "");
         setWaDisplayInput(parsedOverview.siteSettings.phoneDisplay || "");
       }
       setUnlocked(true);
     } catch (err: unknown) {
-      setAuthError(err instanceof Error ? err.message : "Giriş yapılamadı.");
+      if (!silent) {
+        setAuthError(err instanceof Error ? err.message : "Giriş yapılamadı.");
+      }
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
@@ -204,8 +313,28 @@ export function AdminPage() {
     }
   }, []);
 
+  // Unlock browser AudioContext on first user interaction + poll live notifications every 12s
+  useEffect(() => {
+    if (!unlocked || !pin.trim()) return;
+
+    const handleGesture = () => unlockNotificationAudio();
+    window.addEventListener("pointerdown", handleGesture, { passive: true });
+    window.addEventListener("keydown", handleGesture, { passive: true });
+
+    const intervalId = window.setInterval(() => {
+      void loadOverview(pin, { silent: true });
+    }, POLL_INTERVAL_MS);
+
+    return () => {
+      window.removeEventListener("pointerdown", handleGesture);
+      window.removeEventListener("keydown", handleGesture);
+      window.clearInterval(intervalId);
+    };
+  }, [unlocked, pin]);
+
   const handleLogout = () => {
     sessionStorage.removeItem(PIN_SESSION_KEY);
+    knownNotifIdsRef.current = null;
     setPin("");
     setUnlocked(false);
     setOverview(null);
@@ -770,7 +899,48 @@ export function AdminPage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={toggleSound}
+              title={
+                soundEnabled
+                  ? "Anlık bildirim sesi açık (kapatmak için tıklayın)"
+                  : "Bildirim sesi kapalı (açmak için tıklayın)"
+              }
+              className={`inline-flex h-10 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-colors ${
+                soundEnabled
+                  ? "border-emerald-400/35 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25"
+                  : "border-white/18 bg-white/8 text-slate-300 hover:bg-white/15"
+              }`}
+            >
+              {soundEnabled ? (
+                <>
+                  <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" />
+                  <Volume2 className="h-3.5 w-3.5 text-emerald-300" />
+                  Ses Açık
+                </>
+              ) : (
+                <>
+                  <VolumeX className="h-3.5 w-3.5 text-slate-400" />
+                  Ses Kapalı
+                </>
+              )}
+            </button>
+            {soundEnabled && (
+              <button
+                type="button"
+                onClick={() => {
+                  unlockNotificationAudio();
+                  playNotificationChime();
+                  showToast("Bildirim sesi testi çalındı.", 3000);
+                }}
+                className="inline-flex h-10 items-center gap-1.5 rounded-full border border-white/18 bg-white/10 px-3.5 text-xs font-semibold text-white hover:bg-white/20"
+              >
+                <Bell className="h-3.5 w-3.5 text-[#38BDF8]" />
+                Sesi Test Et
+              </button>
+            )}
             <button
               type="button"
               onClick={() => void loadOverview(pin)}
