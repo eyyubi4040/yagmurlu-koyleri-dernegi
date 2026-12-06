@@ -103,7 +103,7 @@ export function AdminPage() {
   const [loading, setLoading] = useState(false);
   const [authError, setAuthError] = useState("");
   const [overview, setOverview] = useState<AdminOverview | null>(null);
-  const [activeTab, setActiveTab] = useState<AdminTab>("vefat-dugun");
+  const [activeTab, setActiveTab] = useState<AdminTab>("uyeler");
   const [toast, setToast] = useState("");
 
   // Direct Admin Special Day (Vefat / Düğün) Form
@@ -810,23 +810,23 @@ export function AdminPage() {
           </div>
         )}
 
-        {/* Clean 6-Tab Bar */}
+        {/* Clean Single-Row 6-Tab Bar (Desktop Single Row) */}
         <div className="mx-auto mt-6 max-w-7xl px-4 sm:px-6">
-          <div className="flex flex-wrap gap-2" role="tablist">
+          <div className="flex flex-wrap gap-2 lg:flex-nowrap lg:items-center" role="tablist">
             {[
-              {
-                id: "vefat-dugun" as const,
-                label: "Vefat & Düğün Onay",
-                icon: Clock,
-                badge: pendingSpecialDays.length,
-                highlight: pendingSpecialDays.length > 0,
-              },
               {
                 id: "uyeler" as const,
                 label: "Mevcut Üyeler",
                 icon: Users,
                 badge: memberships.length,
                 highlight: newMembersCount > 0,
+              },
+              {
+                id: "vefat-dugun" as const,
+                label: "Vefat & Düğün",
+                icon: Clock,
+                badge: pendingSpecialDays.length,
+                highlight: pendingSpecialDays.length > 0,
               },
               {
                 id: "burslar" as const,
@@ -837,21 +837,21 @@ export function AdminPage() {
               },
               {
                 id: "sponsorlar" as const,
-                label: "Sponsor Ekle / Yönet",
+                label: "Sponsor Yönetimi",
                 icon: Award,
                 badge: overview?.sponsors.length || 0,
                 highlight: false,
               },
               {
                 id: "duyurular" as const,
-                label: "Duyuru Ekle / Yönet",
+                label: "Duyuru Yönetimi",
                 icon: Megaphone,
                 badge: overview?.announcements.length || 0,
                 highlight: false,
               },
               {
                 id: "basvurular" as const,
-                label: "Bağış, Mesaj & Ayarlar",
+                label: "Bağış & Ayarlar",
                 icon: Bell,
                 badge:
                   (overview?.pledges.length || 0) +
@@ -869,14 +869,14 @@ export function AdminPage() {
                   role="tab"
                   aria-selected={active}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 text-xs font-semibold transition-all sm:text-sm ${
+                  className={`inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-full px-3.5 text-xs font-semibold whitespace-nowrap transition-all lg:flex-1 xl:gap-2 xl:px-4 xl:text-[13px] ${
                     active
                       ? "bg-[#00AEEF] text-slate-950 shadow-md"
                       : "border border-white/15 bg-white/8 text-slate-200 hover:bg-white/15"
                   }`}
                 >
-                  <Icon className="h-4 w-4" aria-hidden="true" />
-                  {tab.label}
+                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{tab.label}</span>
                   <span
                     className={`rounded-full px-2 py-0.5 font-mono text-[11px] font-bold ${
                       active
