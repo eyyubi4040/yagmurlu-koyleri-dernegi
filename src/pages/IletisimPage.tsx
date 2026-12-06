@@ -14,6 +14,7 @@ import { ASSETS } from "@/lib/assets";
 import { IbanQuickCard } from "@/components/IbanQuickCard";
 import { PageHeroBanner } from "@/components/PageHeroBanner";
 import { WhatsAppIcon } from "@/components/WhatsAppIcon";
+import { SocialLinks } from "@/components/SocialLinks";
 
 const TOPIC_LABELS: Record<
   "genel" | "taziye-bildirimi" | "burs-destegi" | "senlik-organizasyon" | "uyelik",
@@ -209,6 +210,13 @@ export function IletisimPage() {
                     Haritada Yol Tarifi
                   </a>
                 )}
+              </div>
+
+              <div className="mt-4 border-t border-slate-900/8 pt-4">
+                <p className="mb-2.5 font-mono text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
+                  Resmî Sosyal Medya Hesaplarımız
+                </p>
+                <SocialLinks variant="light" />
               </div>
               </div>
             </div>

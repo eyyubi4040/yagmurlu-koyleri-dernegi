@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { ArrowUpRight, Menu, X } from "lucide-react";
 import { BrandLogo } from "./BrandLogo";
+import { SocialLinks } from "./SocialLinks";
 
 const NAV_ITEMS = [
   { to: "/", label: "Ana Sayfa", end: true },
@@ -111,7 +112,9 @@ export function Navbar() {
             ))}
           </nav>
 
-          <div className="flex shrink-0 items-center gap-2.5">
+          <div className="flex shrink-0 items-center gap-2">
+            <SocialLinks variant="compact-light" className="hidden md:inline-flex" />
+
             <Link
               to="/uyelik"
               className="hidden h-10 shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full bg-[#0284C7] px-4 text-[13px] font-semibold text-white shadow-[0_8px_20px_rgba(2,132,199,0.28)] transition-all hover:-translate-y-0.5 hover:bg-[#0369A1] active:scale-[0.98] sm:inline-flex 2xl:h-11 2xl:px-5 2xl:text-sm"
@@ -194,6 +197,7 @@ export function Navbar() {
               Çevrimiçi Üyelik Başvurusu
               <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
             </Link>
+            <SocialLinks variant="light" />
             <p className="text-center font-mono text-[11px] text-slate-500">
               6 Kardeş Köy • Tek Gönül • Kırşehir
             </p>

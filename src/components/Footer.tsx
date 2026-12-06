@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { ArrowUpRight, Mail, MapPin, Phone, ShieldCheck } from "lucide-react";
 import { BrandLogo } from "./BrandLogo";
+import { SocialLinks } from "./SocialLinks";
 import { useSiteData } from "@/context/SiteDataContext";
 
 export function Footer() {
@@ -134,6 +135,13 @@ export function Footer() {
                 </a>
               </li>
             </ul>
+
+            <div className="mt-6">
+              <p className="font-mono text-[11px] font-semibold tracking-widest text-slate-400 uppercase">
+                Sosyal Medya
+              </p>
+              <SocialLinks variant="dark" className="mt-3" />
+            </div>
           </div>
         </div>
 
