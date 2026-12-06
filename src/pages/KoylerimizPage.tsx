@@ -13,8 +13,8 @@ export function KoylerimizPage() {
   return (
     <div className="pb-20">
       <PageHeroBanner
-        image={ASSETS.havzaVadiBahar}
-        imageAlt="Kırşehir Yağmurlu Havzası bahar vadisi"
+        image={ASSETS.droneHavzaGenisPanorama}
+        imageAlt="Kırşehir Yağmurlu Havzası havadan geniş köy panoraması"
         eyebrow="YAĞMURLU HAVZASI REHBERİ"
         title="Altı Kardeş Köyümüz, Bir Ortak Gönül Coğrafyası"
         description="Kırşehir Merkez’e bağlı Büyükoba, Kale, Yeniyapan, Sayobası ve Armutlu ile Kaman ilçemize bağlı Sarıuşağı köylerimizin coğrafi özellikleri ve kültürel mirası."
@@ -24,23 +24,23 @@ export function KoylerimizPage() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <HavzaMapExplorer villages={data.villages} initialVillageId={initialVillage} />
 
-          {/* Real Havza Landscape Triptych */}
+          {/* Real Havza Drone Landscape Triptych */}
           <div className="mt-10 grid gap-5 md:grid-cols-3">
             {[
               {
-                src: ASSETS.havzaVadiBahar,
-                title: "Baharda Yağmurlu Vadisi",
-                alt: "Bahar yeşiliyle kaplı Yağmurlu Havzası vadisi",
+                src: ASSETS.droneYaylaYerlesim,
+                title: "Yamaçlar Arasında Yayla Yerleşimi",
+                alt: "Yağmurlu yayla sırtları arasında havadan köy yerleşimi",
               },
               {
-                src: ASSETS.havzaYaylaYolu,
-                title: "Kanere & Göbekkaya Yayla Yolu",
-                alt: "Yağmurlu yaylalarına uzanan kıvrımlı bozkır yolu",
+                src: ASSETS.droneYaylaKavsak,
+                title: "Köylerimizi Bağlayan Yayla Yolları",
+                alt: "Yağmurlu Havzası köylerini birbirine bağlayan bozkır yolu ve çeşme kavşağı",
               },
               {
-                src: ASSETS.havzaCicekKoy,
-                title: "Bozkır Çiçekleri ve Köy Manzarası",
-                alt: "Sarı bozkır çiçekleri arasından Yağmurlu köyü manzarası",
+                src: ASSETS.droneSehitlikBayrak,
+                title: "Şehit Er Kemal Akça Kabri & Şehitliğimiz",
+                alt: "Türk bayrağının dalgalandığı Şehit Er Kemal Akça kabri ve köy mezarlığı",
               },
             ].map((item) => (
               <figure

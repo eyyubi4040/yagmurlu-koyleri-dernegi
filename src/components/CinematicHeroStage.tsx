@@ -28,7 +28,7 @@ interface HeroScene {
 const SCENES: HeroScene[] = [
   {
     id: "havza",
-    image: ASSETS.heroHavza,
+    image: ASSETS.droneHavzaGenisPanorama,
     eyebrow: "YAĞMURLU HAVZASI • KURULUŞ 2018",
     headlineTop: "Altı Köyün Bereketi,",
     headlineAccent: "Bozkırın Ortak Çatısı.",

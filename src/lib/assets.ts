@@ -17,17 +17,28 @@ export const ASSETS = {
   dernekOdasiSohbet: `${GCS_BASE}/real/dernek-odasi-sohbet.jpg`,
   valilikZiyaret: `${GCS_BASE}/real/valilik-ziyaret.jpg`,
 
+  // Yeni Havadan Drone Köy & Havza Fotoğrafları
+  droneBuyukobaVadi: `${GCS_BASE}/real/drone-buyukoba-vadi.jpg`,
+  droneKaleTepe: `${GCS_BASE}/real/drone-kale-tepe.jpg`,
+  droneHavzaGenisPanorama: `${GCS_BASE}/real/drone-havza-genis-panorama.jpg`,
+  droneSayobasiOba: `${GCS_BASE}/real/drone-sayobasi-oba.jpg`,
+  droneArmutluBahceler: `${GCS_BASE}/real/drone-armutlu-bahceler.jpg`,
+  droneSariusagiKayalik: `${GCS_BASE}/real/drone-sariusagi-kayalik.jpg`,
+  droneYaylaKavsak: `${GCS_BASE}/real/drone-yayla-kavsak.jpg`,
+  droneYaylaYerlesim: `${GCS_BASE}/real/drone-yayla-yerlesim.jpg`,
+  droneSehitlikBayrak: `${GCS_BASE}/real/drone-sehitlik-bayrak.jpg`,
+
   // Eğitim destek görseli
   egitimDayanisma: `${GCS_BASE}/egitim-dayanisma.jpg`,
 } as const;
 
 export const VILLAGE_PHOTOS: Record<string, string> = {
-  buyukoba: ASSETS.heroHavza,
-  kale: ASSETS.havzaVadiBahar,
-  yeniyapan: ASSETS.gobekkayaSenlik,
-  sayobasi: ASSETS.havzaCicekKoy,
-  armutlu: ASSETS.havzaYaylaYolu,
-  sariusagi: ASSETS.dernekMerkeziDis,
+  buyukoba: ASSETS.droneBuyukobaVadi,
+  kale: ASSETS.droneKaleTepe,
+  yeniyapan: ASSETS.droneHavzaGenisPanorama,
+  sayobasi: ASSETS.droneSayobasiOba,
+  armutlu: ASSETS.droneArmutluBahceler,
+  sariusagi: ASSETS.droneSariusagiKayalik,
 };
 
 export const ANNOUNCEMENT_PHOTOS: Record<string, string> = {
@@ -68,6 +79,88 @@ export const GALLERY_PHOTOS: GalleryPhoto[] = [
     caption:
       "Yönetim kurulumuz, köy temsilcilerimiz ve hemşehrilerimiz dernek merkezimizin önünde bir araya gelerek yeni dönem dayanışma çalışmalarını değerlendirdi.",
     featured: true,
+  },
+  {
+    id: "drone-havza-genis-panorama",
+    src: ASSETS.droneHavzaGenisPanorama,
+    title: "Havadan Yağmurlu Havzası’nın Geniş Panoraması",
+    location: "Yağmurlu Havzası — Kırşehir",
+    category: "Havza & Köylerimiz",
+    caption:
+      "Yemyeşil ekin tarlaları, cami minaresi, sırtlara yaslanan köy evleri ve ufuktaki bozkır tepeleriyle Yağmurlu Havzası’nın gökyüzünden eşsiz görünümü.",
+    featured: true,
+  },
+  {
+    id: "drone-kale-tepe",
+    src: ASSETS.droneKaleTepe,
+    title: "Gün Batımında Kayalık Zirve ve Köy Silueti",
+    location: "Yağmurlu Kale — Kırşehir",
+    category: "Havza & Köylerimiz",
+    caption:
+      "Bozkırın hâkim kayalık sırtlarının eteğinde kurulu köy yerleşimimiz ve kıvrımlı yayla yollarının altın saat ışığındaki havadan görünümü.",
+  },
+  {
+    id: "drone-buyukoba-vadi",
+    src: ASSETS.droneBuyukobaVadi,
+    title: "Bahar Yeşili Vadide Yağmurlu Köyü Yerleşimi",
+    location: "Yağmurlu Büyükoba — Kırşehir",
+    category: "Havza & Köylerimiz",
+    caption:
+      "Bereketli tarlalar, yeşil yamaçlar ve köyün kalbine uzanan kıvrımlı yol boyunca uzanan huzurlu köy manzaramız.",
+  },
+  {
+    id: "drone-sariusagi-kayalik",
+    src: ASSETS.droneSariusagiKayalik,
+    title: "Kayalık Sırtlar ve Kavak Ağaçlarıyla Köyümüz",
+    location: "Yağmurlu Sarıuşağı — Kaman",
+    category: "Havza & Köylerimiz",
+    caption:
+      "Doğal kaya oluşumları, kiremit çatılı taş evler ve yemyeşil bahçeleriyle havzamızın karakteristik dokusu.",
+  },
+  {
+    id: "drone-armutlu-bahceler",
+    src: ASSETS.droneArmutluBahceler,
+    title: "Geniş Bozkır Ufkuna Bakan Bahçeli Köy Evleri",
+    location: "Yağmurlu Armutlu — Kırşehir",
+    category: "Havza & Köylerimiz",
+    caption:
+      "Bağ ve bahçelerle çevrili kırmızı çatılı evlerimizden Kırşehir ovasına uzanan bereketli panoramik görünüm.",
+  },
+  {
+    id: "drone-sayobasi-oba",
+    src: ASSETS.droneSayobasiOba,
+    title: "Yüksek Bozkır Düzlüğünde Kadim Oba Yerleşimi",
+    location: "Yağmurlu Sayobası — Kırşehir",
+    category: "Havza & Köylerimiz",
+    caption:
+      "Sürülmüş tarım arazileri, dere yatağı boyunca sıralanan ağaçlar ve geniş yayla sırtlarıyla kadim oba yerleşimimiz.",
+  },
+  {
+    id: "drone-sehitlik-bayrak",
+    src: ASSETS.droneSehitlikBayrak,
+    title: "Şehit Er Kemal Akça Kabri ve Köy Şehitliğimiz",
+    location: "Yağmurlu Havzası — Kırşehir",
+    category: "Havza & Köylerimiz",
+    caption:
+      "Ay yıldızlı al bayrağımızın gölgesinde yatan kahraman şehidimiz Kemal Akça ve tüm geçmişlerimizi rahmet ve minnetle anıyoruz.",
+  },
+  {
+    id: "drone-yayla-yerlesim",
+    src: ASSETS.droneYaylaYerlesim,
+    title: "Yamaçlar Arasında Huzurlu Yayla Yerleşimi",
+    location: "Kanere & Göbekkaya Hattı",
+    category: "Havza & Köylerimiz",
+    caption:
+      "Yüksek yayla sırtlarının kucağında yer alan geleneksel yayla evleri ve hayvancılık kültürümüzün yaşayan izleri.",
+  },
+  {
+    id: "drone-yayla-kavsak",
+    src: ASSETS.droneYaylaKavsak,
+    title: "Köylerimizi Birbirine Bağlayan Yayla Kavşağı",
+    location: "Yağmurlu Havzası — Kırşehir",
+    category: "Havza & Köylerimiz",
+    caption:
+      "Altı kardeş köyümüzü ve yaylalarımızı birbirine bağlayan bozkır yolları ve tarihî köy çeşmesi hattı.",
   },
   {
     id: "havza-koy-panorama",
