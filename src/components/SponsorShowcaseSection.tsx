@@ -75,7 +75,7 @@ export function SponsorShowcaseSection() {
                         sponsor.logoDark && sponsor.logoLight !== sponsor.logoDark
                       );
                       return (
-                        <div>
+                        <div className="flex flex-col items-start">
                           <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/20 px-2.5 py-0.5 font-mono text-[10px] font-bold tracking-wider text-amber-200 uppercase">
                             <Sparkles className="h-3 w-3" aria-hidden="true" />
                             {sponsor.id === "sp-kirsehir-web-design"
