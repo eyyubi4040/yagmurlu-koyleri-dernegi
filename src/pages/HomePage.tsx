@@ -76,11 +76,11 @@ export function HomePage() {
         aria-label="Altı Yağmurlu Köyü"
         className="scroll-mt-20 border-b border-slate-900/8 bg-[#F3F0E8]/80 py-5"
       >
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 sm:px-6">
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-center gap-3 px-4 text-center sm:px-6 lg:flex-row lg:justify-between lg:gap-4 lg:text-left">
           <span className="font-mono text-[11px] font-semibold tracking-[0.18em] text-[#B45309] uppercase">
-            YAĞMURLU HAVZASI • 6 KARDEŞ KÖY:
+            YAĞMURLU HAVZASI • 6 KARDEŞ KÖY<span className="hidden lg:inline">:</span>
           </span>
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2.5 sm:gap-x-5 lg:justify-end">
             {data.villages.map((v) => (
               <Link
                 key={v.id}
