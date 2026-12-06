@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ArrowUpRight, Mail, MapPin, Phone, ShieldCheck } from "lucide-react";
+import { ArrowUpRight, Lock, Mail, MapPin, Phone, ShieldCheck } from "lucide-react";
 import { BrandLogo } from "./BrandLogo";
 import { SocialLinks } from "./SocialLinks";
 import { useSiteData } from "@/context/SiteDataContext";
@@ -153,7 +153,11 @@ export function Footer() {
               (Kırşehir). Tüm hakları saklıdır.
             </p>
             <span className="hidden text-slate-700 sm:inline">•</span>
-            <Link to="/admin" className="font-mono text-[11px] text-slate-500 transition-colors hover:text-[#38BDF8]">
+            <Link
+              to="/admin"
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[#38BDF8]/40 bg-[#38BDF8]/12 px-3.5 py-1.5 font-mono text-xs font-semibold text-[#7DD3FC] shadow-[0_0_16px_rgba(56,189,248,0.14)] transition-all hover:-translate-y-0.5 hover:border-[#00AEEF] hover:bg-[#00AEEF] hover:text-slate-950"
+            >
+              <Lock className="h-3.5 w-3.5" aria-hidden="true" />
               Yönetici Girişi
             </Link>
           </div>
