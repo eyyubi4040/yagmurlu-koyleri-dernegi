@@ -927,20 +927,6 @@ export function AdminPage() {
                 </>
               )}
             </button>
-            {soundEnabled && (
-              <button
-                type="button"
-                onClick={() => {
-                  unlockNotificationAudio();
-                  playNotificationChime();
-                  showToast("Bildirim sesi testi çalındı.", 3000);
-                }}
-                className="inline-flex h-10 items-center gap-1.5 rounded-full border border-white/18 bg-white/10 px-3.5 text-xs font-semibold text-white hover:bg-white/20"
-              >
-                <Bell className="h-3.5 w-3.5 text-[#38BDF8]" />
-                Sesi Test Et
-              </button>
-            )}
             <button
               type="button"
               onClick={() => void loadOverview(pin)}
