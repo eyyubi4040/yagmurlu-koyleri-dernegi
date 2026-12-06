@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import {
+  AlertTriangle,
   Award,
   Bell,
   CheckCircle2,
@@ -86,7 +87,7 @@ interface AdminOverview {
   pledges: AdminSubmission[];
   sponsorInquiries: AdminSubmission[];
   siteSettings?: { whatsappPhone: string; phoneDisplay: string; updatedAt?: string };
-  storage: { mode: string; bucket: string | null; prefix: string };
+  storage: { mode: string; bucket: string | null; prefix: string; error?: string | null };
 }
 
 type AdminTab = "vefat-dugun" | "burslar" | "sponsorlar" | "duyurular" | "basvurular";
@@ -626,10 +627,17 @@ export function AdminPage() {
           <div className="flex items-center gap-3.5">
             <BrandLogo size={50} />
             <div>
-              <p className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold text-[#38BDF8] uppercase">
-                <ShieldCheck className="h-3.5 w-3.5" />
-                GOOGLE CLOUD STORAGE BAĞLI • {overview?.storage.bucket || "YEREL"}
-              </p>
+              {overview?.storage.mode === "gcs" ? (
+                <p className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold text-emerald-300 uppercase">
+                  <ShieldCheck className="h-3.5 w-3.5" />
+                  GOOGLE CLOUD STORAGE AKTİF • {overview.storage.bucket}
+                </p>
+              ) : (
+                <p className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold text-amber-300 uppercase">
+                  <AlertTriangle className="h-3.5 w-3.5" />
+                  GEÇİCİ YEREL DİSK MODU • GCS ANAHTARI EKSİK
+                </p>
+              )}
               <h1 className="font-editorial text-2xl font-bold text-white">
                 Yağmurlu Köyleri Yönetim Paneli
               </h1>
@@ -655,6 +663,26 @@ export function AdminPage() {
             </button>
           </div>
         </div>
+
+        {overview && overview.storage.mode !== "gcs" && (
+          <div className="mx-auto mt-5 max-w-7xl px-4 sm:px-6">
+            <div className="flex items-start gap-3 rounded-2xl border border-amber-400/40 bg-amber-500/15 px-4 py-3 text-xs leading-relaxed text-amber-100">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
+              <div>
+                <p className="font-bold text-amber-200">
+                  Dikkat: Kalıcı Bulut Kaydı (Google Cloud Storage) şu an bağlı değil!
+                </p>
+                <p className="mt-0.5 text-amber-100/90">
+                  Şu an yapılan duyuru, sponsor ve üye kayıtları sunucunun geçici diskine yazılıyor
+                  ve yeni bir site güncellemesinde (deploy) sıfırlanır. Kalıcı kayıt için Dokploy
+                  Environment bölümüne <code className="font-mono font-bold text-white">GCP_SERVICE_ACCOUNT_JSON</code>{" "}
+                  değişkenini ekleyip yeniden başlatın.
+                  {overview.storage.error ? ` (${overview.storage.error})` : ""}
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Clean 5-Tab Bar */}
         <div className="mx-auto mt-6 max-w-7xl px-4 sm:px-6">

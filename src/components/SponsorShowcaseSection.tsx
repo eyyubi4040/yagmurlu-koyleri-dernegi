@@ -117,7 +117,7 @@ export function SponsorShowcaseSection() {
                     </a>
                   ) : sponsor.phone ? (
                     <a
-                      href={`tel:${sponsor.phone.replace(/\s+/g, "")}`}
+                      href={`tel:${sponsor.phone.replace(/[^\d+]/g, "")}`}
                       className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-white px-4 text-xs font-bold text-slate-950 transition-colors hover:bg-amber-200"
                     >
                       <Phone className="h-3.5 w-3.5" aria-hidden="true" />

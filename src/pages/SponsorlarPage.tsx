@@ -164,7 +164,7 @@ export function SponsorlarPage() {
                     )}
                     {sponsor.phone && (
                       <a
-                        href={`tel:${sponsor.phone.replace(/\s+/g, "")}`}
+                        href={`tel:${sponsor.phone.replace(/[^\d+]/g, "")}`}
                         className="inline-flex min-h-[40px] items-center gap-2 rounded-full bg-[#FAF9F6] px-4 font-mono text-xs font-semibold text-slate-900 ring-1 ring-slate-900/10 hover:bg-[#0C161F] hover:text-white"
                       >
                         <Phone className="h-3.5 w-3.5" aria-hidden="true" />

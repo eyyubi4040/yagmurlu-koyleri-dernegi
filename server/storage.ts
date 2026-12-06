@@ -56,16 +56,44 @@ interface GcpCredentials {
   private_key: string;
 }
 
+let storageInitError: string | null = null;
+
+function stripWrappingQuotes(value: string): string {
+  const trimmed = value.trim();
+  if (
+    (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+    (trimmed.startsWith("'") && trimmed.endsWith("'"))
+  ) {
+    return trimmed.slice(1, -1).trim();
+  }
+  return trimmed;
+}
+
+function normalizeCredentials(parsed: GcpCredentials): GcpCredentials | null {
+  if (!parsed?.client_email || !parsed?.private_key) return null;
+  return {
+    ...parsed,
+    private_key: parsed.private_key.replace(/\\n/g, "\n"),
+  };
+}
+
 function resolveGcpCredentials(): GcpCredentials | null {
-  const envJson = process.env.GCP_SERVICE_ACCOUNT_JSON?.trim();
-  if (envJson) {
+  storageInitError = null;
+  const rawEnv =
+    process.env.GCP_SERVICE_ACCOUNT_JSON?.trim() ||
+    process.env.GCP_SERVICE_ACCOUNT_BASE64?.trim();
+
+  if (rawEnv) {
     try {
-      const decoded = envJson.startsWith("{")
-        ? envJson
-        : Buffer.from(envJson, "base64").toString("utf-8");
-      const parsed = JSON.parse(decoded) as GcpCredentials;
-      if (parsed.client_email && parsed.private_key) return parsed;
+      const cleaned = stripWrappingQuotes(rawEnv);
+      const decoded = cleaned.startsWith("{")
+        ? cleaned
+        : Buffer.from(cleaned.replace(/\s+/g, ""), "base64").toString("utf-8");
+      const parsed = normalizeCredentials(JSON.parse(decoded) as GcpCredentials);
+      if (parsed) return parsed;
+      storageInitError = "GCP_SERVICE_ACCOUNT_JSON içinde client_email veya private_key eksik.";
     } catch (err) {
+      storageInitError = "GCP_SERVICE_ACCOUNT_JSON çözümlenemedi (JSON/Base64 formatını kontrol edin).";
       console.error("[GCS] GCP_SERVICE_ACCOUNT_JSON parse hatası:", err);
     }
   }
@@ -78,15 +106,37 @@ function resolveGcpCredentials(): GcpCredentials | null {
   for (const keyPath of keyPaths) {
     try {
       if (fs.existsSync(keyPath)) {
-        const parsed = JSON.parse(fs.readFileSync(keyPath, "utf-8")) as GcpCredentials;
-        if (parsed.client_email && parsed.private_key) return parsed;
+        const parsed = normalizeCredentials(
+          JSON.parse(fs.readFileSync(keyPath, "utf-8")) as GcpCredentials
+        );
+        if (parsed) return parsed;
       }
     } catch (err) {
       console.error(`[GCS] Anahtar dosyası okunamadı (${keyPath}):`, err);
     }
   }
 
+  if (!storageInitError) {
+    storageInitError = "GCP_SERVICE_ACCOUNT_JSON ortam değişkeni tanımlı değil.";
+  }
   return null;
+}
+
+async function withGcsRetry<T>(label: string, fn: () => Promise<T>, maxAttempts = 3): Promise<T> {
+  let lastErr: unknown;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      return await fn();
+    } catch (err) {
+      lastErr = err;
+      if (attempt < maxAttempts) {
+        const delayMs = attempt * 300;
+        console.warn(`[GCS] ${label} deneme ${attempt} başarısız, ${delayMs}ms sonra tekrar deneniyor...`);
+        await new Promise((r) => setTimeout(r, delayMs));
+      }
+    }
+  }
+  throw lastErr;
 }
 
 let gcsBucket: Bucket | null = null;
@@ -149,7 +199,8 @@ function localFilePath(type: SubmissionType): string {
 
 export async function readCollection(
   type: SubmissionType,
-  bypassCache = false
+  bypassCache = false,
+  strict = false
 ): Promise<SubmissionRecord[]> {
   const cached = collectionCache.get(type);
   if (!bypassCache && cached && Date.now() - cached.loadedAt < CACHE_TTL_MS) {
@@ -159,19 +210,19 @@ export async function readCollection(
   const bucket = initGcs();
   if (bucket) {
     try {
-      const file = bucket.file(remoteObjectPath(type));
-      const [exists] = await file.exists();
-      if (!exists) {
-        collectionCache.set(type, { items: [], loadedAt: Date.now() });
-        return [];
-      }
-      const [buffer] = await file.download();
-      const parsed = JSON.parse(buffer.toString("utf-8")) as SubmissionRecord[];
-      const items = Array.isArray(parsed) ? parsed : [];
+      const items = await withGcsRetry(`read:${remoteObjectPath(type)}`, async () => {
+        const file = bucket.file(remoteObjectPath(type));
+        const [exists] = await file.exists();
+        if (!exists) return [] as SubmissionRecord[];
+        const [buffer] = await file.download();
+        const parsed = JSON.parse(buffer.toString("utf-8")) as SubmissionRecord[];
+        return Array.isArray(parsed) ? parsed : [];
+      });
       collectionCache.set(type, { items, loadedAt: Date.now() });
       return items;
     } catch (err) {
       console.error(`[GCS] Okuma hatası (${remoteObjectPath(type)}):`, err);
+      if (strict) throw err;
       return cached?.items ?? [];
     }
   }
@@ -194,13 +245,15 @@ async function writeCollection(type: SubmissionType, items: SubmissionRecord[]):
   const bucket = initGcs();
 
   if (bucket) {
-    const file = bucket.file(remoteObjectPath(type));
-    await file.save(payload, {
-      resumable: false,
-      contentType: "application/json; charset=utf-8",
-      metadata: {
-        cacheControl: "no-store, max-age=0",
-      },
+    await withGcsRetry(`write:${remoteObjectPath(type)}`, async () => {
+      const file = bucket.file(remoteObjectPath(type));
+      await file.save(payload, {
+        resumable: false,
+        contentType: "application/json; charset=utf-8",
+        metadata: {
+          cacheControl: "no-store, max-age=0",
+        },
+      });
     });
     collectionCache.set(type, { items, loadedAt: Date.now() });
     return;
@@ -233,7 +286,7 @@ export async function saveSubmission(
   };
 
   return enqueueCollectionWrite(type, async () => {
-    const existing = await readCollection(type, true);
+    const existing = await readCollection(type, true, true);
     const updated = [record, ...existing];
     await writeCollection(type, updated);
     return record;
@@ -245,7 +298,7 @@ export async function removeSubmissionById(
   id: string
 ): Promise<boolean> {
   return enqueueCollectionWrite(type, async () => {
-    const existing = await readCollection(type, true);
+    const existing = await readCollection(type, true, true);
     const filtered = existing.filter((item) => item.id !== id);
     if (filtered.length === existing.length) return false;
     await writeCollection(type, filtered);
@@ -260,7 +313,7 @@ export async function updateSubmissionStatus(
   adminNote?: string
 ): Promise<SubmissionRecord | null> {
   return enqueueCollectionWrite(type, async () => {
-    const existing = await readCollection(type, true);
+    const existing = await readCollection(type, true, true);
     let updatedRecord: SubmissionRecord | null = null;
     const next = existing.map((item) => {
       if (item.id !== id) return item;
@@ -444,7 +497,10 @@ async function fetchPublicGcsJson<T>(remoteObject: string): Promise<T | null> {
   }
 }
 
-export async function readSpecialDays(bypassCache = false): Promise<SpecialDayPost[]> {
+export async function readSpecialDays(
+  bypassCache = false,
+  strict = false
+): Promise<SpecialDayPost[]> {
   if (!bypassCache && specialDaysCache && Date.now() - specialDaysCache.loadedAt < CACHE_TTL_MS) {
     return specialDaysCache.items;
   }
@@ -452,19 +508,19 @@ export async function readSpecialDays(bypassCache = false): Promise<SpecialDayPo
   const bucket = initGcs();
   if (bucket) {
     try {
-      const file = bucket.file(SPECIAL_DAYS_OBJECT);
-      const [exists] = await file.exists();
-      if (!exists) {
-        specialDaysCache = { items: SEED_SPECIAL_DAYS, loadedAt: Date.now() };
-        return SEED_SPECIAL_DAYS;
-      }
-      const [buffer] = await file.download();
-      const parsed = JSON.parse(buffer.toString("utf-8")) as SpecialDayPost[];
-      const items = Array.isArray(parsed) ? normalizeSpecialDays(parsed) : SEED_SPECIAL_DAYS;
+      const items = await withGcsRetry(`read:${SPECIAL_DAYS_OBJECT}`, async () => {
+        const file = bucket.file(SPECIAL_DAYS_OBJECT);
+        const [exists] = await file.exists();
+        if (!exists) return SEED_SPECIAL_DAYS;
+        const [buffer] = await file.download();
+        const parsed = JSON.parse(buffer.toString("utf-8")) as SpecialDayPost[];
+        return Array.isArray(parsed) ? normalizeSpecialDays(parsed) : SEED_SPECIAL_DAYS;
+      });
       specialDaysCache = { items, loadedAt: Date.now() };
       return items;
     } catch (err) {
       console.error("[GCS] special-days okuma hatası:", err);
+      if (strict) throw err;
       return specialDaysCache?.items ?? SEED_SPECIAL_DAYS;
     }
   }
@@ -496,10 +552,12 @@ async function writeSpecialDays(items: SpecialDayPost[]): Promise<void> {
   const payload = JSON.stringify(items, null, 2);
   const bucket = initGcs();
   if (bucket) {
-    await bucket.file(SPECIAL_DAYS_OBJECT).save(payload, {
-      resumable: false,
-      contentType: "application/json; charset=utf-8",
-      metadata: { cacheControl: "no-store, max-age=0" },
+    await withGcsRetry(`write:${SPECIAL_DAYS_OBJECT}`, async () => {
+      await bucket.file(SPECIAL_DAYS_OBJECT).save(payload, {
+        resumable: false,
+        contentType: "application/json; charset=utf-8",
+        metadata: { cacheControl: "no-store, max-age=0" },
+      });
     });
     specialDaysCache = { items, loadedAt: Date.now() };
     return;
@@ -553,7 +611,7 @@ export async function createSpecialDayPost(
   };
 
   const task = specialDaysWriteQueue.catch(() => undefined).then(async () => {
-    const existing = await readSpecialDays(true);
+    const existing = await readSpecialDays(true, true);
     // Remove initial placeholder seed items once real posts arrive
     const realExisting = existing.filter((i) => !i.id.startsWith("seed-"));
     const updated = [post, ...realExisting];
@@ -566,7 +624,7 @@ export async function createSpecialDayPost(
 
 export async function approveSpecialDayPost(id: string): Promise<SpecialDayPost | null> {
   const task = specialDaysWriteQueue.catch(() => undefined).then(async () => {
-    const existing = await readSpecialDays(true);
+    const existing = await readSpecialDays(true, true);
     let updatedPost: SpecialDayPost | null = null;
     const updated = existing.map((item) => {
       if (item.id === id) {
@@ -590,7 +648,7 @@ export async function approveSpecialDayPost(id: string): Promise<SpecialDayPost 
 
 export async function deleteSpecialDayPost(id: string): Promise<boolean> {
   const task = specialDaysWriteQueue.catch(() => undefined).then(async () => {
-    const existing = await readSpecialDays(true);
+    const existing = await readSpecialDays(true, true);
     const target = existing.find((item) => item.id === id);
     if (!target) return false;
 
@@ -612,7 +670,7 @@ export async function cleanupExpiredSpecialDays(): Promise<{
   removedOrphans: number;
 }> {
   const task = specialDaysWriteQueue.catch(() => undefined).then(async () => {
-    const existing = await readSpecialDays(true);
+    const existing = await readSpecialDays(true, true);
     const nowMs = Date.now();
     const expired = existing.filter((item) => isExpiredPost(item, nowMs));
     const active = existing.filter((item) => !isExpiredPost(item, nowMs));
@@ -710,7 +768,10 @@ async function deleteCmsMediaUrl(url?: string): Promise<void> {
   }
 }
 
-export async function readCmsSponsors(bypassCache = false): Promise<SponsorItem[]> {
+export async function readCmsSponsors(
+  bypassCache = false,
+  strict = false
+): Promise<SponsorItem[]> {
   if (!bypassCache && cmsSponsorsCache && Date.now() - cmsSponsorsCache.loadedAt < CACHE_TTL_MS) {
     return cmsSponsorsCache.items;
   }
@@ -718,18 +779,19 @@ export async function readCmsSponsors(bypassCache = false): Promise<SponsorItem[
   const bucket = initGcs();
   if (bucket) {
     try {
-      const file = bucket.file(CMS_SPONSORS_OBJECT);
-      const [exists] = await file.exists();
-      if (!exists) {
-        cmsSponsorsCache = { items: SEED_SPONSORS, loadedAt: Date.now() };
-        return SEED_SPONSORS;
-      }
-      const [buf] = await file.download();
-      const parsed = JSON.parse(buf.toString("utf-8")) as SponsorItem[];
-      const items = Array.isArray(parsed) ? parsed : SEED_SPONSORS;
+      const items = await withGcsRetry(`read:${CMS_SPONSORS_OBJECT}`, async () => {
+        const file = bucket.file(CMS_SPONSORS_OBJECT);
+        const [exists] = await file.exists();
+        if (!exists) return SEED_SPONSORS;
+        const [buf] = await file.download();
+        const parsed = JSON.parse(buf.toString("utf-8")) as SponsorItem[];
+        return Array.isArray(parsed) ? parsed : SEED_SPONSORS;
+      });
       cmsSponsorsCache = { items, loadedAt: Date.now() };
       return items;
-    } catch {
+    } catch (err) {
+      console.error("[GCS] cms-sponsors okuma hatası:", err);
+      if (strict) throw err;
       return cmsSponsorsCache?.items ?? SEED_SPONSORS;
     }
   }
@@ -758,10 +820,12 @@ async function writeCmsSponsors(items: SponsorItem[]): Promise<void> {
   const payload = JSON.stringify(items, null, 2);
   const bucket = initGcs();
   if (bucket) {
-    await bucket.file(CMS_SPONSORS_OBJECT).save(payload, {
-      resumable: false,
-      contentType: "application/json; charset=utf-8",
-      metadata: { cacheControl: "no-store, max-age=0" },
+    await withGcsRetry(`write:${CMS_SPONSORS_OBJECT}`, async () => {
+      await bucket.file(CMS_SPONSORS_OBJECT).save(payload, {
+        resumable: false,
+        contentType: "application/json; charset=utf-8",
+        metadata: { cacheControl: "no-store, max-age=0" },
+      });
     });
   } else {
     if (!fs.existsSync(LOCAL_FALLBACK_DIR)) fs.mkdirSync(LOCAL_FALLBACK_DIR, { recursive: true });
@@ -773,7 +837,7 @@ async function writeCmsSponsors(items: SponsorItem[]): Promise<void> {
 export async function addCmsSponsor(input: Omit<SponsorItem, "id">): Promise<SponsorItem> {
   const item: SponsorItem = { ...input, id: `sp-${crypto.randomUUID().slice(0, 8)}` };
   const task = cmsWriteQueue.catch(() => undefined).then(async () => {
-    const existing = await readCmsSponsors(true);
+    const existing = await readCmsSponsors(true, true);
     const updated = [item, ...existing];
     await writeCmsSponsors(updated);
     return item;
@@ -784,7 +848,7 @@ export async function addCmsSponsor(input: Omit<SponsorItem, "id">): Promise<Spo
 
 export async function deleteCmsSponsor(id: string): Promise<boolean> {
   const task = cmsWriteQueue.catch(() => undefined).then(async () => {
-    const existing = await readCmsSponsors(true);
+    const existing = await readCmsSponsors(true, true);
     const target = existing.find((s) => s.id === id);
     if (!target) return false;
     const updated = existing.filter((s) => s.id !== id);
@@ -797,7 +861,10 @@ export async function deleteCmsSponsor(id: string): Promise<boolean> {
   return task;
 }
 
-export async function readCmsAnnouncements(bypassCache = false): Promise<Announcement[]> {
+export async function readCmsAnnouncements(
+  bypassCache = false,
+  strict = false
+): Promise<Announcement[]> {
   if (
     !bypassCache &&
     cmsAnnouncementsCache &&
@@ -809,18 +876,19 @@ export async function readCmsAnnouncements(bypassCache = false): Promise<Announc
   const bucket = initGcs();
   if (bucket) {
     try {
-      const file = bucket.file(CMS_ANNOUNCEMENTS_OBJECT);
-      const [exists] = await file.exists();
-      if (!exists) {
-        cmsAnnouncementsCache = { items: SEED_ANNOUNCEMENTS, loadedAt: Date.now() };
-        return SEED_ANNOUNCEMENTS;
-      }
-      const [buf] = await file.download();
-      const parsed = JSON.parse(buf.toString("utf-8")) as Announcement[];
-      const items = Array.isArray(parsed) ? parsed : SEED_ANNOUNCEMENTS;
+      const items = await withGcsRetry(`read:${CMS_ANNOUNCEMENTS_OBJECT}`, async () => {
+        const file = bucket.file(CMS_ANNOUNCEMENTS_OBJECT);
+        const [exists] = await file.exists();
+        if (!exists) return SEED_ANNOUNCEMENTS;
+        const [buf] = await file.download();
+        const parsed = JSON.parse(buf.toString("utf-8")) as Announcement[];
+        return Array.isArray(parsed) ? parsed : SEED_ANNOUNCEMENTS;
+      });
       cmsAnnouncementsCache = { items, loadedAt: Date.now() };
       return items;
-    } catch {
+    } catch (err) {
+      console.error("[GCS] cms-announcements okuma hatası:", err);
+      if (strict) throw err;
       return cmsAnnouncementsCache?.items ?? SEED_ANNOUNCEMENTS;
     }
   }
@@ -849,10 +917,12 @@ async function writeCmsAnnouncements(items: Announcement[]): Promise<void> {
   const payload = JSON.stringify(items, null, 2);
   const bucket = initGcs();
   if (bucket) {
-    await bucket.file(CMS_ANNOUNCEMENTS_OBJECT).save(payload, {
-      resumable: false,
-      contentType: "application/json; charset=utf-8",
-      metadata: { cacheControl: "no-store, max-age=0" },
+    await withGcsRetry(`write:${CMS_ANNOUNCEMENTS_OBJECT}`, async () => {
+      await bucket.file(CMS_ANNOUNCEMENTS_OBJECT).save(payload, {
+        resumable: false,
+        contentType: "application/json; charset=utf-8",
+        metadata: { cacheControl: "no-store, max-age=0" },
+      });
     });
   } else {
     if (!fs.existsSync(LOCAL_FALLBACK_DIR)) fs.mkdirSync(LOCAL_FALLBACK_DIR, { recursive: true });
@@ -876,7 +946,7 @@ export async function addCmsAnnouncement(
     slug: `${slugBase || "duyuru"}-${Date.now().toString().slice(-4)}`,
   };
   const task = cmsWriteQueue.catch(() => undefined).then(async () => {
-    const existing = await readCmsAnnouncements(true);
+    const existing = await readCmsAnnouncements(true, true);
     const updated = [item, ...existing];
     await writeCmsAnnouncements(updated);
     return item;
@@ -887,7 +957,7 @@ export async function addCmsAnnouncement(
 
 export async function deleteCmsAnnouncement(id: string): Promise<boolean> {
   const task = cmsWriteQueue.catch(() => undefined).then(async () => {
-    const existing = await readCmsAnnouncements(true);
+    const existing = await readCmsAnnouncements(true, true);
     const target = existing.find((a) => a.id === id);
     if (!target) return false;
     const updated = existing.filter((a) => a.id !== id);
@@ -1020,10 +1090,12 @@ export async function saveSiteSettings(input: {
     const payload = JSON.stringify(next, null, 2);
     const bucket = initGcs();
     if (bucket) {
-      await bucket.file(SITE_SETTINGS_OBJECT).save(payload, {
-        resumable: false,
-        contentType: "application/json; charset=utf-8",
-        metadata: { cacheControl: "no-store, max-age=0" },
+      await withGcsRetry(`write:${SITE_SETTINGS_OBJECT}`, async () => {
+        await bucket.file(SITE_SETTINGS_OBJECT).save(payload, {
+          resumable: false,
+          contentType: "application/json; charset=utf-8",
+          metadata: { cacheControl: "no-store, max-age=0" },
+        });
       });
     } else {
       if (!fs.existsSync(LOCAL_FALLBACK_DIR)) fs.mkdirSync(LOCAL_FALLBACK_DIR, { recursive: true });
@@ -1042,5 +1114,6 @@ export function getStorageInfo() {
     mode: storageMode,
     bucket: storageMode === "gcs" ? BUCKET_NAME : null,
     prefix: storageMode === "gcs" ? `${DATA_PREFIX}/` : "local:data/",
+    error: storageMode === "gcs" ? null : storageInitError,
   };
 }
