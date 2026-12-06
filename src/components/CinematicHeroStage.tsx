@@ -257,10 +257,10 @@ export function CinematicHeroStage() {
             </div>
           </div>
 
-          {/* Interactive Story Reel Switcher Dock (Right Bottom Corner) */}
-          <div className="lg:col-span-4">
+          {/* Interactive Story Reel Switcher Dock (Desktop Only — Right Bottom Corner) */}
+          <div className="hidden lg:col-span-4 lg:block">
             <div
-              className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-2"
+              className="grid grid-cols-2 gap-2.5"
               role="tablist"
               aria-label="Ana sahne fotoğraf seçici"
             >
