@@ -1690,57 +1690,59 @@ export function AdminPage() {
                   onaylayın veya manuel üye ekleyin.
                 </p>
               </div>
-              <div className="flex flex-wrap items-center gap-2.5">
+              <div className="grid w-full grid-cols-2 gap-2.5 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
                 <button
                   type="button"
                   onClick={() => setShowNewMemberForm((v) => !v)}
-                  className="inline-flex min-h-[42px] items-center gap-2 rounded-full bg-[#0284C7] px-5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-[#0369A1]"
+                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full bg-[#0284C7] px-4 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-[#0369A1] sm:px-5"
                 >
-                  <UserPlus className="h-4 w-4" aria-hidden="true" />
-                  {showNewMemberForm ? "Formu Kapat" : "Mevcut Üye Ekle"}
+                  <UserPlus className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span className="truncate">
+                    {showNewMemberForm ? "Formu Kapat" : "Üye Ekle"}
+                  </span>
                 </button>
                 <button
                   type="button"
                   onClick={exportMembersCsv}
-                  className="inline-flex min-h-[42px] items-center gap-2 rounded-full bg-[#0C161F] px-5 text-xs font-semibold text-white transition-colors hover:bg-[#0284C7]"
+                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full bg-[#0C161F] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#0284C7] sm:px-5"
                 >
-                  <Download className="h-4 w-4" aria-hidden="true" />
-                  Üyeleri Excel / CSV İndir
+                  <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span className="truncate">Excel / CSV İndir</span>
                 </button>
               </div>
             </div>
 
-            {/* Summary KPI Cards */}
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <div className="rounded-2xl border border-slate-900/10 bg-white p-5 shadow-sm">
-                <p className="font-mono text-[11px] font-bold tracking-wider text-slate-500 uppercase">
-                  Toplam Kayıtlı Üye
+            {/* Summary KPI Cards (Compact 2x2 on Mobile, 4-Column on Desktop) */}
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+              <div className="rounded-2xl border border-slate-900/10 bg-white p-3.5 shadow-sm sm:p-5">
+                <p className="font-mono text-[10px] font-bold tracking-wider text-slate-500 uppercase sm:text-[11px]">
+                  Toplam Üye
                 </p>
-                <p className="mt-1 font-mono text-3xl font-bold text-slate-950">
+                <p className="mt-1 font-mono text-2xl font-bold text-slate-950 sm:text-3xl">
                   {memberships.length}
                 </p>
               </div>
-              <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-5">
-                <p className="font-mono text-[11px] font-bold tracking-wider text-emerald-700 uppercase">
-                  Onaylı Mevcut Üye
+              <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3.5 sm:p-5">
+                <p className="font-mono text-[10px] font-bold tracking-wider text-emerald-700 uppercase sm:text-[11px]">
+                  Onaylı Üye
                 </p>
-                <p className="mt-1 font-mono text-3xl font-bold text-emerald-900">
+                <p className="mt-1 font-mono text-2xl font-bold text-emerald-900 sm:text-3xl">
                   {approvedMembersCount}
                 </p>
               </div>
-              <div className="rounded-2xl border border-sky-200 bg-sky-50/70 p-5">
-                <p className="font-mono text-[11px] font-bold tracking-wider text-[#0369A1] uppercase">
+              <div className="rounded-2xl border border-sky-200 bg-sky-50/70 p-3.5 sm:p-5">
+                <p className="font-mono text-[10px] font-bold tracking-wider text-[#0369A1] uppercase sm:text-[11px]">
                   Yeni Başvuru
                 </p>
-                <p className="mt-1 font-mono text-3xl font-bold text-slate-950">
+                <p className="mt-1 font-mono text-2xl font-bold text-slate-950 sm:text-3xl">
                   {newMembersCount}
                 </p>
               </div>
-              <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-5">
-                <p className="font-mono text-[11px] font-bold tracking-wider text-amber-800 uppercase">
+              <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-3.5 sm:p-5">
+                <p className="font-mono text-[10px] font-bold tracking-wider text-amber-800 uppercase sm:text-[11px]">
                   İnceleniyor
                 </p>
-                <p className="mt-1 font-mono text-3xl font-bold text-amber-950">
+                <p className="mt-1 font-mono text-2xl font-bold text-amber-950 sm:text-3xl">
                   {reviewingMembersCount}
                 </p>
               </div>
@@ -1864,27 +1866,26 @@ export function AdminPage() {
             )}
 
             {/* Search & Filters */}
-            <div className="flex flex-col gap-3 rounded-2xl border border-slate-900/10 bg-white p-4 shadow-sm lg:flex-row lg:items-center lg:justify-between">
-              <div className="relative flex-1">
-                <Search
-                  className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400"
-                  aria-hidden="true"
-                />
-                <input
-                  type="search"
-                  value={memberSearch}
-                  onChange={(e) => setMemberSearch(e.target.value)}
-                  placeholder="Ad soyad, telefon, şehir/ülke veya üye no ara..."
-                  className="min-h-[42px] w-full rounded-xl border border-slate-200 bg-[#FAF9F6] pr-4 pl-10 text-sm text-slate-900 focus:border-[#0284C7] focus:outline-none"
-                />
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-col gap-3 rounded-2xl border border-slate-900/10 bg-white p-3.5 shadow-sm sm:p-4 lg:flex-row lg:items-center lg:justify-between">
+              <div className="grid flex-1 gap-2.5 sm:grid-cols-12">
+                <div className="relative sm:col-span-7 lg:col-span-8">
+                  <Search
+                    className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400"
+                    aria-hidden="true"
+                  />
+                  <input
+                    type="search"
+                    value={memberSearch}
+                    onChange={(e) => setMemberSearch(e.target.value)}
+                    placeholder="Ad soyad, telefon, şehir/ülke veya üye no ara..."
+                    className="min-h-[42px] w-full rounded-xl border border-slate-200 bg-[#FAF9F6] pr-4 pl-10 text-sm text-slate-900 focus:border-[#0284C7] focus:outline-none"
+                  />
+                </div>
                 <select
                   value={memberVillageFilter}
                   onChange={(e) => setMemberVillageFilter(e.target.value)}
                   aria-label="Köye göre filtrele"
-                  className="min-h-[40px] rounded-full border border-slate-200 bg-[#FAF9F6] px-4 text-xs font-semibold text-slate-700"
+                  className="min-h-[42px] w-full rounded-xl border border-slate-200 bg-[#FAF9F6] px-3.5 text-xs font-semibold text-slate-700 sm:col-span-5 lg:col-span-4"
                 >
                   <option value="Tümü">Tüm Köyler</option>
                   {siteData.villages.map((v) => (
@@ -1893,11 +1894,13 @@ export function AdminPage() {
                     </option>
                   ))}
                 </select>
+              </div>
 
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                 {(
                   [
                     { id: "tumu", label: "Tümü" },
-                    { id: "onaylandi", label: "Onaylı Üyeler" },
+                    { id: "onaylandi", label: "Onaylı" },
                     { id: "yeni", label: "Yeni" },
                     { id: "inceleniyor", label: "İnceleniyor" },
                     { id: "reddedildi", label: "Reddedildi" },
@@ -1907,7 +1910,7 @@ export function AdminPage() {
                     key={f.id}
                     type="button"
                     onClick={() => setMemberFilter(f.id)}
-                    className={`min-h-[38px] rounded-full px-3.5 text-xs font-semibold transition-colors ${
+                    className={`min-h-[36px] rounded-full px-3 text-xs font-semibold transition-colors sm:min-h-[38px] sm:px-3.5 ${
                       memberFilter === f.id
                         ? "bg-[#0C161F] text-white"
                         : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-100"
@@ -1919,7 +1922,7 @@ export function AdminPage() {
               </div>
             </div>
 
-            {/* Members Table */}
+            {/* Members List (App-Grade Cards on Mobile/Tablet, Full Table on Desktop) */}
             {filteredMembers.length === 0 ? (
               <div className="rounded-3xl border border-slate-900/10 bg-white p-10 text-center">
                 <Users className="mx-auto h-9 w-9 text-slate-300" aria-hidden="true" />
@@ -1940,140 +1943,303 @@ export function AdminPage() {
                 )}
               </div>
             ) : (
-              <div className="overflow-x-auto rounded-2xl border border-slate-900/10 bg-white shadow-sm">
-                <table className="w-full text-left text-sm">
-                  <thead className="border-b border-slate-200 bg-[#FAF9F6] text-xs text-slate-600 uppercase">
-                    <tr>
-                      <th className="px-4 py-3">Üye No &amp; Kayıt Tarihi</th>
-                      <th className="px-4 py-3">Ad Soyad</th>
-                      <th className="px-4 py-3">Telefon</th>
-                      <th className="px-4 py-3">Köy / Şehir-Ülke</th>
-                      <th className="px-4 py-3">Durum</th>
-                      <th className="px-4 py-3">İşlemler</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {filteredMembers.map((m) => {
-                      const st = (m.status || "yeni") as SubmissionStatus;
-                      const meta = STATUS_META[st] || STATUS_META.yeni;
-                      const phoneStr = String(m.payload.phone || "");
-                      const digits = phoneStr.replace(/\D+/g, "");
-                      const waNum =
-                        digits.length === 11 && digits.startsWith("0")
-                          ? `9${digits}`
-                          : digits.length === 10 && digits.startsWith("5")
-                            ? `90${digits}`
-                            : digits;
-                      const busy = subBusyId === m.id;
+              <>
+                {/* Mobile & Tablet Card Stack (Zero Horizontal Cutoff) */}
+                <div className="space-y-3 lg:hidden">
+                  {filteredMembers.map((m) => {
+                    const st = (m.status || "yeni") as SubmissionStatus;
+                    const meta = STATUS_META[st] || STATUS_META.yeni;
+                    const phoneStr = String(m.payload.phone || "");
+                    const digits = phoneStr.replace(/\D+/g, "");
+                    const waNum =
+                      digits.length === 11 && digits.startsWith("0")
+                        ? `9${digits}`
+                        : digits.length === 10 && digits.startsWith("5")
+                          ? `90${digits}`
+                          : digits;
+                    const busy = subBusyId === m.id;
+                    const memberNo = String(m.payload.memberNo || m.referenceCode);
 
-                      return (
-                        <tr key={m.id} className="hover:bg-slate-50/70">
-                          <td className="px-4 py-3.5 align-top">
-                            <p className="font-mono text-xs font-semibold text-[#0369A1]">
-                              {m.referenceCode}
-                            </p>
-                            <p className="mt-0.5 font-mono text-[11px] text-slate-400">
+                    return (
+                      <article
+                        key={m.id}
+                        className="rounded-2xl border border-slate-900/10 bg-white p-4 shadow-sm"
+                      >
+                        {/* Top Row: Member No + Date + Status */}
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="rounded-lg bg-[#0284C7]/10 px-2.5 py-1 font-mono text-xs font-bold text-[#0369A1]">
+                              {memberNo}
+                            </span>
+                            <span className="font-mono text-[11px] text-slate-400">
                               {formatTurkishDate(m.createdAt.slice(0, 10))}
+                            </span>
+                          </div>
+                          <span
+                            className={`inline-flex shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${meta.badgeClass}`}
+                          >
+                            {st === "onaylandi" ? "Onaylı Üye" : meta.label}
+                          </span>
+                        </div>
+
+                        {/* Identity */}
+                        <div className="mt-3">
+                          <h3 className="text-base font-bold text-slate-950">
+                            {String(m.payload.fullName || "")}
+                          </h3>
+                          <p className="mt-0.5 text-xs text-slate-500">
+                            {String(m.payload.rolePreference || "Dernek Üyesi")}
+                            {m.payload.email ? ` • ${String(m.payload.email)}` : ""}
+                          </p>
+                        </div>
+
+                        {/* Details Box */}
+                        <div className="mt-3 grid grid-cols-2 gap-2.5 rounded-xl bg-[#FAF9F6] p-3 text-xs">
+                          <div className="min-w-0">
+                            <p className="font-mono text-[10px] font-semibold text-slate-400 uppercase">
+                              Köy / Konum
                             </p>
-                          </td>
-                          <td className="px-4 py-3.5 align-top">
-                            <p className="font-semibold text-slate-900">
-                              {String(m.payload.fullName || "")}
-                            </p>
-                            <p className="mt-0.5 text-xs text-slate-500">
-                              {String(m.payload.rolePreference || "Üye")}
-                              {m.payload.email ? ` • ${String(m.payload.email)}` : ""}
-                            </p>
-                          </td>
-                          <td className="px-4 py-3.5 align-top">
-                            <div className="flex flex-col gap-1">
-                              <a
-                                href={`tel:${digits}`}
-                                className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-slate-800 hover:text-[#0369A1]"
-                              >
-                                <Phone className="h-3 w-3 text-[#0284C7]" />
-                                {phoneStr}
-                              </a>
-                              {waNum.length >= 10 && (
-                                <a
-                                  href={`https://wa.me/${waNum}`}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 hover:underline"
-                                >
-                                  <WhatsAppIcon className="h-3 w-3" />
-                                  WhatsApp
-                                </a>
-                              )}
-                            </div>
-                          </td>
-                          <td className="px-4 py-3.5 align-top">
-                            <p className="font-medium text-slate-800">
+                            <p className="mt-0.5 truncate font-semibold text-slate-800">
                               {String(m.payload.village || "—")}
                             </p>
-                            <p className="mt-0.5 text-xs text-slate-500">
+                            <p className="truncate text-[11px] text-slate-500">
                               {String(m.payload.city || "—")}
                             </p>
-                          </td>
-                          <td className="px-4 py-3.5 align-top">
-                            <span
-                              className={`inline-flex rounded-full px-2.5 py-1 text-[11px] font-bold ${meta.badgeClass}`}
-                            >
-                              {st === "onaylandi" ? "Onaylı Üye" : meta.label}
-                            </span>
-                          </td>
-                          <td className="px-4 py-3.5 align-top">
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              {st !== "onaylandi" && (
-                                <button
-                                  type="button"
-                                  disabled={busy}
-                                  onClick={() =>
-                                    void handleUpdateSubmissionStatus("membership", m.id, "onaylandi")
-                                  }
-                                  className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-3 py-1 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
-                                >
-                                  <CheckCircle2 className="h-3 w-3" />
-                                  Onayla
-                                </button>
-                              )}
-                              {st === "yeni" && (
-                                <button
-                                  type="button"
-                                  disabled={busy}
-                                  onClick={() =>
-                                    void handleUpdateSubmissionStatus(
-                                      "membership",
-                                      m.id,
-                                      "inceleniyor"
-                                    )
-                                  }
-                                  className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-900 hover:bg-amber-200 disabled:opacity-50"
-                                >
-                                  İncele
-                                </button>
-                              )}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="font-mono text-[10px] font-semibold text-slate-400 uppercase">
+                              Telefon
+                            </p>
+                            <p className="mt-0.5 truncate font-mono font-semibold text-slate-800">
+                              {phoneStr || "—"}
+                            </p>
+                            {m.payload.email ? (
+                              <a
+                                href={`mailto:${String(m.payload.email)}`}
+                                className="mt-0.5 inline-flex max-w-full items-center gap-1 truncate text-[11px] text-[#0369A1]"
+                              >
+                                <Mail className="h-3 w-3 shrink-0" />
+                                <span className="truncate">E-posta</span>
+                              </a>
+                            ) : null}
+                          </div>
+                        </div>
+
+                        {/* Quick Action Row */}
+                        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
+                          <div className="flex items-center gap-2">
+                            {digits.length >= 7 && (
+                              <a
+                                href={`tel:${digits}`}
+                                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-800 hover:bg-slate-50"
+                              >
+                                <Phone className="h-3.5 w-3.5 text-[#0284C7]" />
+                                Ara
+                              </a>
+                            )}
+                            {waNum.length >= 10 && (
+                              <a
+                                href={`https://wa.me/${waNum}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-emerald-50 px-3.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100"
+                              >
+                                <WhatsAppIcon className="h-3.5 w-3.5" />
+                                WhatsApp
+                              </a>
+                            )}
+                          </div>
+
+                          <div className="flex items-center gap-1.5">
+                            {st !== "onaylandi" && (
                               <button
                                 type="button"
                                 disabled={busy}
-                                onClick={() => {
-                                  setDeleteMemberTarget(m);
-                                  setDeleteMemberPin("");
-                                  setDeleteMemberError("");
-                                }}
-                                className="inline-flex items-center gap-1 rounded-full bg-red-50 px-3 py-1 text-xs font-semibold text-red-700 hover:bg-red-600 hover:text-white disabled:opacity-50"
+                                onClick={() =>
+                                  void handleUpdateSubmissionStatus("membership", m.id, "onaylandi")
+                                }
+                                className="inline-flex min-h-[38px] items-center gap-1 rounded-full bg-emerald-600 px-3.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
                               >
-                                <Trash2 className="h-3 w-3" />
-                                Sil
+                                <CheckCircle2 className="h-3.5 w-3.5" />
+                                Onayla
                               </button>
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+                            )}
+                            {st === "yeni" && (
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() =>
+                                  void handleUpdateSubmissionStatus(
+                                    "membership",
+                                    m.id,
+                                    "inceleniyor"
+                                  )
+                                }
+                                className="inline-flex min-h-[38px] items-center rounded-full bg-amber-100 px-3 text-xs font-semibold text-amber-900 hover:bg-amber-200 disabled:opacity-50"
+                              >
+                                İncele
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => {
+                                setDeleteMemberTarget(m);
+                                setDeleteMemberPin("");
+                                setDeleteMemberError("");
+                              }}
+                              className="inline-flex min-h-[38px] items-center gap-1 rounded-full bg-red-50 px-3.5 text-xs font-semibold text-red-700 hover:bg-red-600 hover:text-white disabled:opacity-50"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                              Sil
+                            </button>
+                          </div>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+
+                {/* Desktop Table (lg and up) */}
+                <div className="hidden overflow-x-auto rounded-2xl border border-slate-900/10 bg-white shadow-sm lg:block">
+                  <table className="w-full text-left text-sm">
+                    <thead className="border-b border-slate-200 bg-[#FAF9F6] text-xs text-slate-600 uppercase">
+                      <tr>
+                        <th className="px-4 py-3">Üye No &amp; Kayıt Tarihi</th>
+                        <th className="px-4 py-3">Ad Soyad</th>
+                        <th className="px-4 py-3">Telefon</th>
+                        <th className="px-4 py-3">Köy / Şehir-Ülke</th>
+                        <th className="px-4 py-3">Durum</th>
+                        <th className="px-4 py-3">İşlemler</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {filteredMembers.map((m) => {
+                        const st = (m.status || "yeni") as SubmissionStatus;
+                        const meta = STATUS_META[st] || STATUS_META.yeni;
+                        const phoneStr = String(m.payload.phone || "");
+                        const digits = phoneStr.replace(/\D+/g, "");
+                        const waNum =
+                          digits.length === 11 && digits.startsWith("0")
+                            ? `9${digits}`
+                            : digits.length === 10 && digits.startsWith("5")
+                              ? `90${digits}`
+                              : digits;
+                        const busy = subBusyId === m.id;
+
+                        return (
+                          <tr key={m.id} className="hover:bg-slate-50/70">
+                            <td className="px-4 py-3.5 align-top whitespace-nowrap">
+                              <p className="font-mono text-xs font-semibold text-[#0369A1]">
+                                {String(m.payload.memberNo || m.referenceCode)}
+                              </p>
+                              <p className="mt-0.5 font-mono text-[11px] text-slate-400">
+                                {formatTurkishDate(m.createdAt.slice(0, 10))}
+                              </p>
+                            </td>
+                            <td className="px-4 py-3.5 align-top">
+                              <p className="font-semibold text-slate-900">
+                                {String(m.payload.fullName || "")}
+                              </p>
+                              <p className="mt-0.5 text-xs text-slate-500">
+                                {String(m.payload.rolePreference || "Dernek Üyesi")}
+                                {m.payload.email ? ` • ${String(m.payload.email)}` : ""}
+                              </p>
+                            </td>
+                            <td className="px-4 py-3.5 align-top whitespace-nowrap">
+                              <div className="flex flex-col gap-1">
+                                <a
+                                  href={`tel:${digits}`}
+                                  className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-slate-800 hover:text-[#0369A1]"
+                                >
+                                  <Phone className="h-3 w-3 text-[#0284C7]" />
+                                  {phoneStr}
+                                </a>
+                                {waNum.length >= 10 && (
+                                  <a
+                                    href={`https://wa.me/${waNum}`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 hover:underline"
+                                  >
+                                    <WhatsAppIcon className="h-3 w-3" />
+                                    WhatsApp
+                                  </a>
+                                )}
+                              </div>
+                            </td>
+                            <td className="px-4 py-3.5 align-top">
+                              <p className="font-medium text-slate-800">
+                                {String(m.payload.village || "—")}
+                              </p>
+                              <p className="mt-0.5 text-xs text-slate-500">
+                                {String(m.payload.city || "—")}
+                              </p>
+                            </td>
+                            <td className="px-4 py-3.5 align-top whitespace-nowrap">
+                              <span
+                                className={`inline-flex rounded-full px-2.5 py-1 text-[11px] font-bold ${meta.badgeClass}`}
+                              >
+                                {st === "onaylandi" ? "Onaylı Üye" : meta.label}
+                              </span>
+                            </td>
+                            <td className="px-4 py-3.5 align-top">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                {st !== "onaylandi" && (
+                                  <button
+                                    type="button"
+                                    disabled={busy}
+                                    onClick={() =>
+                                      void handleUpdateSubmissionStatus(
+                                        "membership",
+                                        m.id,
+                                        "onaylandi"
+                                      )
+                                    }
+                                    className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-3 py-1 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+                                  >
+                                    <CheckCircle2 className="h-3 w-3" />
+                                    Onayla
+                                  </button>
+                                )}
+                                {st === "yeni" && (
+                                  <button
+                                    type="button"
+                                    disabled={busy}
+                                    onClick={() =>
+                                      void handleUpdateSubmissionStatus(
+                                        "membership",
+                                        m.id,
+                                        "inceleniyor"
+                                      )
+                                    }
+                                    className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-900 hover:bg-amber-200 disabled:opacity-50"
+                                  >
+                                    İncele
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  disabled={busy}
+                                  onClick={() => {
+                                    setDeleteMemberTarget(m);
+                                    setDeleteMemberPin("");
+                                    setDeleteMemberError("");
+                                  }}
+                                  className="inline-flex items-center gap-1 rounded-full bg-red-50 px-3 py-1 text-xs font-semibold text-red-700 hover:bg-red-600 hover:text-white disabled:opacity-50"
+                                >
+                                  <Trash2 className="h-3 w-3" />
+                                  Sil
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </>
             )}
           </div>
         )}
