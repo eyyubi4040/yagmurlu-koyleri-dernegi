@@ -3,9 +3,16 @@ import { ArrowUpRight, Award, ImagePlus, Phone, Sparkles } from "lucide-react";
 import { useSiteData } from "@/context/SiteDataContext";
 import { ASSETS } from "@/lib/assets";
 
+const SHOWCASE_BACKDROPS = [
+  ASSETS.gobekkayaSenlik,
+  ASSETS.droneBuyukobaVadi,
+  ASSETS.droneKaleTepe,
+  ASSETS.droneHavzaGenisPanorama,
+];
+
 export function SponsorShowcaseSection() {
   const { data } = useSiteData();
-  const featuredBanners = data.sponsors.filter((s) => s.tier === "platin").slice(0, 2);
+  const featuredBanners = data.sponsors.filter((s) => s.tier === "platin" && !s.available);
 
   return (
     <section
@@ -52,11 +59,11 @@ export function SponsorShowcaseSection() {
             >
               {/* Subtle Atmospheric Background Photo Texture */}
               <img
-                src={idx === 0 ? ASSETS.gobekkayaSenlik : ASSETS.havzaVadiBahar}
+                src={SHOWCASE_BACKDROPS[idx % SHOWCASE_BACKDROPS.length]}
                 alt=""
                 aria-hidden="true"
                 loading="lazy"
-                className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-14 mix-blend-luminosity transition-transform duration-700 group-hover:scale-105"
+                className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-18 mix-blend-luminosity transition-transform duration-700 group-hover:scale-105"
               />
               <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/55 via-black/25 to-transparent" />
 
@@ -66,7 +73,9 @@ export function SponsorShowcaseSection() {
                     <div>
                       <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/20 px-2.5 py-0.5 font-mono text-[10px] font-bold tracking-wider text-amber-200 uppercase">
                         <Sparkles className="h-3 w-3" aria-hidden="true" />
-                        RESMÎ DİJİTAL SPONSOR
+                        {sponsor.id === "sp-kirsehir-web-design"
+                          ? "RESMÎ DİJİTAL SPONSOR"
+                          : "ÖNE ÇIKAN ANA SPONSOR"}
                       </span>
                       <div className="mt-3 flex h-14 max-w-[260px] items-center justify-start overflow-hidden sm:h-15 sm:max-w-[290px]">
                         <img

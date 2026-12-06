@@ -450,6 +450,30 @@ export function AdminPage() {
     }
   };
 
+  const handleToggleSponsorShowcase = async (sp: SponsorItem) => {
+    const nextTier: SponsorItem["tier"] = sp.tier === "platin" ? "altin" : "platin";
+    setSubBusyId(sp.id);
+    try {
+      const res = await fetch(`/api/admin/sponsors/${encodeURIComponent(sp.id)}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          "x-admin-pin": pin,
+        },
+        body: JSON.stringify({ tier: nextTier }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json?.message || "Sponsor güncellenemedi.");
+      showToast(json.message || "Sponsor yayın alanı güncellendi.");
+      await loadOverview(pin);
+      void refreshSiteData();
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : "Sponsor güncellenemedi.");
+    } finally {
+      setSubBusyId(null);
+    }
+  };
+
   const handleDeleteSponsor = async (id: string) => {
     try {
       const res = await fetch(`/api/admin/sponsors/${encodeURIComponent(id)}`, {
@@ -1394,35 +1418,74 @@ export function AdminPage() {
                       />
                     </div>
                   </div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label htmlFor="adm-sp-phone" className="block text-xs font-semibold text-slate-800">
-                        Telefon (Opsiyonel)
-                      </label>
-                      <input
-                        id="adm-sp-phone"
-                        type="tel"
-                        value={spPhone}
-                        onChange={(e) => setSpPhone(e.target.value)}
-                        placeholder="05XX XXX XX XX"
-                        className="mt-1 min-h-[44px] w-full rounded-xl border border-slate-300 px-3.5 text-sm"
-                      />
-                    </div>
-                    <div>
-                      <label htmlFor="adm-sp-tier" className="block text-xs font-semibold text-slate-800">
-                        Görünüm Alanı
-                      </label>
-                      <select
-                        id="adm-sp-tier"
-                        value={spTier}
-                        onChange={(e) => setSpTier(e.target.value as "platin" | "altin")}
-                        className="mt-1 min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm"
-                      >
-                        <option value="altin">Kayar Şerit + Vitrin</option>
-                        <option value="platin">Ana Sponsor (Büyük Banner)</option>
-                      </select>
-                    </div>
+                  <div>
+                    <label htmlFor="adm-sp-phone" className="block text-xs font-semibold text-slate-800">
+                      Telefon (Opsiyonel)
+                    </label>
+                    <input
+                      id="adm-sp-phone"
+                      type="tel"
+                      value={spPhone}
+                      onChange={(e) => setSpPhone(e.target.value)}
+                      placeholder="05XX XXX XX XX"
+                      className="mt-1 min-h-[44px] w-full rounded-xl border border-slate-300 px-3.5 text-sm"
+                    />
                   </div>
+                  <fieldset>
+                    <legend className="block text-xs font-semibold text-slate-800">
+                      Yayın Alanı (Nerede Görünsün?) *
+                    </legend>
+                    <div className="mt-1.5 grid gap-2 sm:grid-cols-2">
+                      <label
+                        className={`flex cursor-pointer items-start gap-2.5 rounded-xl border p-3 transition-colors ${
+                          spTier === "platin"
+                            ? "border-[#0284C7] bg-[#0284C7]/8"
+                            : "border-slate-200 bg-[#FAF9F6] hover:border-slate-300"
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="adm-sp-tier"
+                          value="platin"
+                          checked={spTier === "platin"}
+                          onChange={() => setSpTier("platin")}
+                          className="mt-0.5 h-4 w-4 accent-[#0284C7]"
+                        />
+                        <div>
+                          <p className="text-xs font-bold text-slate-900">
+                            Öne Çıkan Sponsor Vitrini
+                          </p>
+                          <p className="mt-0.5 text-[11px] leading-snug text-slate-600">
+                            Ana sayfa büyük görsel kart + kayar şerit + rehber
+                          </p>
+                        </div>
+                      </label>
+                      <label
+                        className={`flex cursor-pointer items-start gap-2.5 rounded-xl border p-3 transition-colors ${
+                          spTier === "altin"
+                            ? "border-[#0284C7] bg-[#0284C7]/8"
+                            : "border-slate-200 bg-[#FAF9F6] hover:border-slate-300"
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="adm-sp-tier"
+                          value="altin"
+                          checked={spTier === "altin"}
+                          onChange={() => setSpTier("altin")}
+                          className="mt-0.5 h-4 w-4 accent-[#0284C7]"
+                        />
+                        <div>
+                          <p className="text-xs font-bold text-slate-900">
+                            Kayar Şerit &amp; Rehber
+                          </p>
+                          <p className="mt-0.5 text-[11px] leading-snug text-slate-600">
+                            Üst kayar logo şeridi ve Sponsorlar sayfası
+                          </p>
+                        </div>
+                      </label>
+                    </div>
+                  </fieldset>
                   <div>
                     <label htmlFor="adm-sp-tag" className="block text-xs font-semibold text-slate-800">
                       Kısa Slogan / Açıklama
@@ -1482,45 +1545,76 @@ export function AdminPage() {
               <h2 className="font-editorial text-xl font-bold text-slate-950">
                 Yayındaki Sponsorlar ({overview?.sponsors.length || 0})
               </h2>
-              {overview?.sponsors.map((sp) => (
-                <div
-                  key={sp.id}
-                  className="flex items-center justify-between gap-4 rounded-2xl border border-slate-900/10 bg-white p-4 shadow-sm"
-                >
-                  <div className="flex min-w-0 items-center gap-3.5">
-                    {sp.logoDark ? (
-                      <div className="flex h-11 w-28 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-900/8 bg-[#FAF9F6] px-2">
-                        <img
-                          src={sp.logoDark}
-                          alt={sp.name}
-                          className="h-auto max-h-9 w-auto max-w-full object-contain"
-                        />
+              {overview?.sponsors.map((sp) => {
+                const isShowcase = sp.tier === "platin";
+                const busy = subBusyId === sp.id;
+                return (
+                  <div
+                    key={sp.id}
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-900/10 bg-white p-4 shadow-sm"
+                  >
+                    <div className="flex min-w-0 flex-1 items-center gap-3.5">
+                      {sp.logoDark ? (
+                        <div className="flex h-11 w-28 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-900/8 bg-[#FAF9F6] px-2">
+                          <img
+                            src={sp.logoDark}
+                            alt={sp.name}
+                            className="h-auto max-h-9 w-auto max-w-full object-contain"
+                          />
+                        </div>
+                      ) : (
+                        <span
+                          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl font-mono text-xs font-bold text-white"
+                          style={{ background: sp.accentTo }}
+                        >
+                          {sp.shortMark}
+                        </span>
+                      )}
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <p className="truncate text-sm font-bold text-slate-950">{sp.name}</p>
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                              isShowcase
+                                ? "bg-amber-100 text-amber-900"
+                                : "bg-slate-100 text-slate-600"
+                            }`}
+                          >
+                            {isShowcase ? "Öne Çıkan Vitrin" : "Kayar Şerit"}
+                          </span>
+                        </div>
+                        <p className="truncate text-xs text-slate-500">{sp.sector}</p>
                       </div>
-                    ) : (
-                      <span
-                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl font-mono text-xs font-bold text-white"
-                        style={{ background: sp.accentTo }}
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2">
+                      {!sp.available && (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => void handleToggleSponsorShowcase(sp)}
+                          className={`inline-flex min-h-[38px] items-center gap-1 rounded-full px-3 text-xs font-semibold transition-colors disabled:opacity-50 ${
+                            isShowcase
+                              ? "border border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100"
+                              : "border border-sky-200 bg-sky-50 text-[#0369A1] hover:bg-[#0284C7] hover:text-white"
+                          }`}
+                        >
+                          <Award className="h-3.5 w-3.5" />
+                          {isShowcase ? "Vitrinden Çıkar" : "Vitrine Al"}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void handleDeleteSponsor(sp.id)}
+                        className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full bg-red-50 px-3.5 text-xs font-semibold text-red-700 hover:bg-red-600 hover:text-white disabled:opacity-50"
                       >
-                        {sp.shortMark}
-                      </span>
-                    )}
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-bold text-slate-950">{sp.name}</p>
-                      <p className="truncate text-xs text-slate-500">
-                        {sp.sector} • {sp.tier === "platin" ? "Ana Sponsor" : "Destekçi"}
-                      </p>
+                        <Trash2 className="h-3.5 w-3.5" />
+                        Sil
+                      </button>
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => void handleDeleteSponsor(sp.id)}
-                    className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full bg-red-50 px-3.5 text-xs font-semibold text-red-700 hover:bg-red-600 hover:text-white"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                    Sil
-                  </button>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         )}

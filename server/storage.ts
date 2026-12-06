@@ -1024,6 +1024,26 @@ export async function addCmsSponsor(input: Omit<SponsorItem, "id">): Promise<Spo
   return task;
 }
 
+export async function updateCmsSponsorTier(
+  id: string,
+  tier: SponsorItem["tier"]
+): Promise<SponsorItem | null> {
+  const task = cmsWriteQueue.catch(() => undefined).then(async () => {
+    const existing = await readCmsSponsors(true, true);
+    let updatedItem: SponsorItem | null = null;
+    const updated = existing.map((s) => {
+      if (s.id !== id) return s;
+      updatedItem = { ...s, tier };
+      return updatedItem;
+    });
+    if (!updatedItem) return null;
+    await writeCmsSponsors(updated);
+    return updatedItem;
+  });
+  cmsWriteQueue = task;
+  return task;
+}
+
 export async function deleteCmsSponsor(id: string): Promise<boolean> {
   const task = cmsWriteQueue.catch(() => undefined).then(async () => {
     const existing = await readCmsSponsors(true, true);

@@ -34,6 +34,7 @@ import {
   saveSiteSettings,
   saveSubmission,
   type SubmissionType,
+  updateCmsSponsorTier,
   updateSubmissionStatus,
   uploadCmsMedia,
   uploadSpecialDayImage,
@@ -635,6 +636,33 @@ const server = Bun.serve({
       } catch (err) {
         console.error("[ADMIN] Sponsor ekleme hatası:", err);
         return jsonResponse({ ok: false, message: "Sponsor eklenemedi." }, 500);
+      }
+    }
+
+    if (pathname.startsWith("/api/admin/sponsors/") && req.method === "PATCH") {
+      const providedPin = req.headers.get("x-admin-pin") || "";
+      if (providedPin !== ADMIN_PIN) {
+        return jsonResponse({ ok: false, message: "Yetkisiz işlem." }, 401);
+      }
+      const id = decodeURIComponent(pathname.slice("/api/admin/sponsors/".length)).trim();
+      try {
+        const body = (await req.json()) as { tier?: "platin" | "altin" | "rehber" };
+        const tier = body.tier;
+        if (!tier || !["platin", "altin", "rehber"].includes(tier)) {
+          return jsonResponse({ ok: false, message: "Geçersiz vitrin alanı." }, 400);
+        }
+        const updated = await updateCmsSponsorTier(id, tier);
+        if (!updated) return jsonResponse({ ok: false, message: "Sponsor bulunamadı." }, 404);
+        return jsonResponse({
+          ok: true,
+          sponsor: updated,
+          message:
+            tier === "platin"
+              ? `${updated.name} Öne Çıkan Sponsor Vitrini'ne eklendi.`
+              : `${updated.name} vitrinden çıkarıldı (kayar şerit & rehberde kalır).`,
+        });
+      } catch {
+        return jsonResponse({ ok: false, message: "Sponsor güncellenemedi." }, 400);
       }
     }
 
