@@ -272,6 +272,143 @@ export function generateReferenceCode(prefix: string): string {
   return `YKD-${prefix}-${year}-${rand}`;
 }
 
+export class DuplicateMembershipError extends Error {
+  public readonly reason: "phone" | "name_village";
+  public readonly existingMemberNo: string;
+
+  constructor(reason: "phone" | "name_village", existingMemberNo: string, message: string) {
+    super(message);
+    this.name = "DuplicateMembershipError";
+    this.reason = reason;
+    this.existingMemberNo = existingMemberNo;
+  }
+}
+
+export function normalizeMemberText(raw: string): string {
+  return raw
+    .toLocaleLowerCase("tr-TR")
+    .replace(/ı/g, "i")
+    .replace(/ğ/g, "g")
+    .replace(/ü/g, "u")
+    .replace(/ş/g, "s")
+    .replace(/ö/g, "o")
+    .replace(/ç/g, "c")
+    .replace(/[âàá]/g, "a")
+    .replace(/[îìí]/g, "i")
+    .replace(/[ûùú]/g, "u")
+    .replace(/[^a-z0-9\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+export function normalizeMemberPhoneKey(raw: string): string {
+  const digits = raw.replace(/\D+/g, "");
+  if (!digits) return "";
+  if (digits.startsWith("0090") && digits.length >= 14) return digits.slice(-10);
+  if (digits.startsWith("90") && digits.length === 12) return digits.slice(2);
+  if (digits.startsWith("0") && digits.length === 11) return digits.slice(1);
+  return digits;
+}
+
+function generateNextMemberNo(existing: SubmissionRecord[]): { memberNo: string; memberSeq: number } {
+  const year = new Date().getFullYear();
+  const used = new Set<string>();
+  let maxSeq = 0;
+
+  for (const item of existing) {
+    if (item.referenceCode) used.add(item.referenceCode);
+    const pNo = typeof item.payload.memberNo === "string" ? item.payload.memberNo : "";
+    if (pNo) used.add(pNo);
+
+    const pSeq = Number(item.payload.memberSeq);
+    if (Number.isFinite(pSeq) && pSeq > maxSeq) {
+      maxSeq = pSeq;
+    }
+
+    for (const code of [item.referenceCode, pNo]) {
+      const m = /^YKD-\d{4}-(\d+)$/.exec(code);
+      if (m) {
+        const parsedSeq = Number(m[1]);
+        if (Number.isFinite(parsedSeq) && parsedSeq > maxSeq) {
+          maxSeq = parsedSeq;
+        }
+      }
+    }
+  }
+
+  let seq = Math.max(maxSeq, existing.length) + 1;
+  let candidate = `YKD-${year}-${String(seq).padStart(4, "0")}`;
+  while (used.has(candidate)) {
+    seq += 1;
+    candidate = `YKD-${year}-${String(seq).padStart(4, "0")}`;
+  }
+  return { memberNo: candidate, memberSeq: seq };
+}
+
+export async function registerMembership(
+  payload: Record<string, unknown>,
+  initialStatus: SubmissionRecord["status"] = "yeni"
+): Promise<SubmissionRecord> {
+  const newNameKey = normalizeMemberText(String(payload.fullName || ""));
+  const newVillageKey = normalizeMemberText(String(payload.village || ""));
+  const newPhoneKey = normalizeMemberPhoneKey(String(payload.phone || ""));
+
+  return enqueueCollectionWrite("membership", async () => {
+    const existing = await readCollection("membership", true, true);
+    const active = existing.filter((m) => m.status !== "reddedildi");
+
+    // 1. Hard block: same normalized phone number
+    if (newPhoneKey.length >= 10) {
+      const phoneDup = active.find(
+        (m) => normalizeMemberPhoneKey(String(m.payload.phone || "")) === newPhoneKey
+      );
+      if (phoneDup) {
+        const code = String(phoneDup.payload.memberNo || phoneDup.referenceCode);
+        throw new DuplicateMembershipError(
+          "phone",
+          code,
+          `Bu telefon numarası ile kayıtlı bir üyelik zaten bulunuyor (Üye No: ${code}). Bilgi güncellemesi için dernek yönetimiyle iletişime geçebilirsiniz.`
+        );
+      }
+    }
+
+    // 2. Smart block: same normalized full name + same village
+    if (newNameKey.length >= 3 && newVillageKey.length >= 2) {
+      const nameDup = active.find(
+        (m) =>
+          normalizeMemberText(String(m.payload.fullName || "")) === newNameKey &&
+          normalizeMemberText(String(m.payload.village || "")) === newVillageKey
+      );
+      if (nameDup) {
+        const code = String(nameDup.payload.memberNo || nameDup.referenceCode);
+        throw new DuplicateMembershipError(
+          "name_village",
+          code,
+          `Bu ad soyad ve köy bilgisiyle kayıtlı bir üyemiz zaten bulunuyor (Üye No: ${code}). Aynı isimde farklı bir hemşehrimizseniz lütfen ikinci adınızı veya baba adınızı ekleyerek (örn: Ahmet Yılmaz - Hasan oğlu) tekrar deneyiniz.`
+        );
+      }
+    }
+
+    const { memberNo, memberSeq } = generateNextMemberNo(existing);
+    const record: SubmissionRecord = {
+      id: crypto.randomUUID(),
+      referenceCode: memberNo,
+      type: "membership",
+      status: initialStatus,
+      createdAt: new Date().toISOString(),
+      payload: {
+        ...payload,
+        memberNo,
+        memberSeq,
+      },
+    };
+
+    const updated = [record, ...existing];
+    await writeCollection("membership", updated);
+    return record;
+  });
+}
+
 export async function saveSubmission(
   type: SubmissionType,
   payload: Record<string, unknown>,

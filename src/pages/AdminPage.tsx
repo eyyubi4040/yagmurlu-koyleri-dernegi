@@ -156,7 +156,7 @@ export function AdminPage() {
   const [memVillage, setMemVillage] = useState("Yağmurlu Büyükoba");
   const [memCity, setMemCity] = useState("Kırşehir");
   const [memEmail, setMemEmail] = useState("");
-  const [memRole, setMemRole] = useState("Asil Üye");
+  const [memRole, setMemRole] = useState("Dernek Üyesi");
   const [memBusy, setMemBusy] = useState(false);
   const [subBusyId, setSubBusyId] = useState<string | null>(null);
 
@@ -573,11 +573,11 @@ export function AdminPage() {
   const exportMembersCsv = () => {
     if (!overview) return;
     const rows = [
-      ["Referans", "Tarih", "Durum", "Ad Soyad", "Telefon", "Köy", "Şehir", "Rol", "E-posta"],
+      ["Üye No", "Kayıt Tarihi", "Durum", "Ad Soyad", "Telefon", "Köy", "Şehir", "Rol", "E-posta"],
       ...overview.memberships.map((m) => {
         const st = (m.status || "yeni") as SubmissionStatus;
         return [
-          m.referenceCode,
+          String(m.payload.memberNo || m.referenceCode),
           m.createdAt.slice(0, 10),
           STATUS_META[st]?.label || st,
           String(m.payload.fullName || ""),
@@ -1620,9 +1620,7 @@ export function AdminPage() {
                       onChange={(e) => setMemRole(e.target.value)}
                       className="mt-1.5 min-h-[44px] w-full rounded-xl border border-slate-300 bg-[#FAF9F6] px-3.5 text-sm text-slate-900"
                     >
-                      <option value="Asil Üye">Asil Üye</option>
-                      <option value="Gönüllü & Destekçi">Gönüllü &amp; Destekçi</option>
-                      <option value="Gençlik Meclisi">Gençlik Meclisi</option>
+                      <option value="Dernek Üyesi">Dernek Üyesi</option>
                       <option value="Onur Üyesi">Onur Üyesi</option>
                     </select>
                   </div>
@@ -1728,7 +1726,7 @@ export function AdminPage() {
                 <table className="w-full text-left text-sm">
                   <thead className="border-b border-slate-200 bg-[#FAF9F6] text-xs text-slate-600 uppercase">
                     <tr>
-                      <th className="px-4 py-3">Referans &amp; Tarih</th>
+                      <th className="px-4 py-3">Üye No &amp; Kayıt Tarihi</th>
                       <th className="px-4 py-3">Ad Soyad</th>
                       <th className="px-4 py-3">Telefon</th>
                       <th className="px-4 py-3">Köy / Şehir</th>

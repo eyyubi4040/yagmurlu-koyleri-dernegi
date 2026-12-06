@@ -20,6 +20,7 @@ import {
   deleteCmsAnnouncement,
   deleteCmsSponsor,
   deleteSpecialDayPost,
+  DuplicateMembershipError,
   getStorageInfo,
   getSubmissionStats,
   normalizeTurkishWhatsappPhone,
@@ -28,6 +29,7 @@ import {
   readCollection,
   readSiteSettings,
   readSpecialDays,
+  registerMembership,
   removeSubmissionById,
   saveSiteSettings,
   saveSubmission,
@@ -66,7 +68,7 @@ const membershipSchema = z.object({
   email: z.string().trim().email("Geçerli bir e-posta adresi giriniz.").optional().or(z.literal("")),
   village: z.string().trim().min(2, "Lütfen bağlı olduğunuz köyü seçiniz."),
   city: z.string().trim().min(2, "İkamet ettiğiniz şehri belirtiniz.").max(60),
-  rolePreference: z.enum(["asil-uye", "gonullu", "genclik-meclisi", "burs-destekcisi"]),
+  rolePreference: z.string().trim().max(60).optional().default("Dernek Üyesi"),
   note: z.string().trim().max(500).optional().default(""),
   website: z.string().max(0).optional(), // Honeypot spam protection
 });
@@ -497,8 +499,7 @@ const server = Bun.serve({
           );
         }
 
-        const record = await saveSubmission(
-          "membership",
+        const record = await registerMembership(
           {
             fullName,
             phone,
@@ -515,11 +516,17 @@ const server = Bun.serve({
           {
             ok: true,
             record,
-            message: `${fullName} mevcut üye listesine kalıcı olarak eklendi.`,
+            message: `${fullName} (${record.referenceCode}) mevcut üye listesine kalıcı olarak eklendi.`,
           },
           201
         );
       } catch (err) {
+        if (err instanceof DuplicateMembershipError) {
+          return jsonResponse(
+            { ok: false, duplicate: true, message: err.message, existingMemberNo: err.existingMemberNo },
+            409
+          );
+        }
         console.error("[ADMIN] Manuel üye ekleme hatası:", err);
         return jsonResponse({ ok: false, message: "Üye kaydedilemedi." }, 500);
       }
@@ -738,18 +745,30 @@ const server = Bun.serve({
             400
           );
         }
-        const record = await saveSubmission("membership", parsed.data);
+        const record = await registerMembership(parsed.data, "yeni");
         return jsonResponse(
           {
             ok: true,
             referenceCode: record.referenceCode,
+            memberNo: record.referenceCode,
             createdAt: record.createdAt,
             message:
-              "Üyelik ön başvurunuz başarıyla kaydedildi. Yönetim kurulumuz onay sonrası sizinle iletişime geçecektir.",
+              "Üyelik ön başvurunuz başarıyla kaydedildi. Yönetim kurulumuz onay sonrası üyeliğinizi aktif hale getirecektir.",
           },
           201
         );
-      } catch {
+      } catch (err) {
+        if (err instanceof DuplicateMembershipError) {
+          return jsonResponse(
+            {
+              ok: false,
+              duplicate: true,
+              existingMemberNo: err.existingMemberNo,
+              message: err.message,
+            },
+            409
+          );
+        }
         return jsonResponse({ ok: false, message: "Geçersiz istek formatı." }, 400);
       }
     }
