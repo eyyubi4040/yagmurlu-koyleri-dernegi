@@ -1989,7 +1989,6 @@ export function AdminPage() {
                           </h3>
                           <p className="mt-0.5 text-xs text-slate-500">
                             {String(m.payload.rolePreference || "Dernek Üyesi")}
-                            {m.payload.email ? ` • ${String(m.payload.email)}` : ""}
                           </p>
                         </div>
 
@@ -2013,16 +2012,21 @@ export function AdminPage() {
                             <p className="mt-0.5 truncate font-mono font-semibold text-slate-800">
                               {phoneStr || "—"}
                             </p>
-                            {m.payload.email ? (
+                          </div>
+                          {m.payload.email ? (
+                            <div className="col-span-2 min-w-0 border-t border-slate-200/70 pt-2">
+                              <p className="font-mono text-[10px] font-semibold text-slate-400 uppercase">
+                                E-posta
+                              </p>
                               <a
                                 href={`mailto:${String(m.payload.email)}`}
-                                className="mt-0.5 inline-flex max-w-full items-center gap-1 truncate text-[11px] text-[#0369A1]"
+                                className="mt-0.5 inline-flex max-w-full items-center gap-1.5 font-medium text-[#0369A1] hover:underline"
                               >
-                                <Mail className="h-3 w-3 shrink-0" />
-                                <span className="truncate">E-posta</span>
+                                <Mail className="h-3.5 w-3.5 shrink-0" />
+                                <span className="truncate">{String(m.payload.email)}</span>
                               </a>
-                            ) : null}
-                          </div>
+                            </div>
+                          ) : null}
                         </div>
 
                         {/* Quick Action Row */}
